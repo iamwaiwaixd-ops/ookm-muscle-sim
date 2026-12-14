@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1324" />
+  <meta name="description" content="OOKM Muscle Sim — Interactive 2D side-view muscle length & exercise biomechanics teaching simulator (Shortened / Mid / Lengthened). Offline PWA." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OOKM Muscle" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <title>OOKM Muscle Sim — 肌肉長度教學模擬器</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="dot-o"></span><span class="dot-b"></span>
+        </div>
+        <div class="brand-text">
+          <h1 id="appTitle">OOKM 肌肉模擬器</h1>
+          <p id="appSubtitle">2D 肌肉長度與動作教學</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="offlineBadge" class="badge-offline" hidden>離線可用</span>
+        <button type="button" id="installBtn" class="btn-install" hidden>安裝 App</button>
+        <button type="button" id="infoBtn" class="btn-ghost" aria-label="About">教學說明</button>
+        <button type="button" id="langToggle" class="btn-lang" aria-label="Switch language">EN</button>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" role="tablist" aria-label="Mode switcher">
+      <button type="button" id="tabExercise" class="mode-tab active" role="tab">動作教學</button>
+      <button type="button" id="tabFree" class="mode-tab" role="tab">自由模式</button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- Left / Top Column: Interactive 2D Side-View Stage -->
+    <section class="stage-column">
+      <div class="stage-card">
+        <!-- Floating live HUD inside top of stage -->
+        <div class="stage-hud" id="stageHud">
+          <div class="hud-top">
+            <span class="hud-muscle-name" id="hudMuscleName">胸肌</span>
+            <span class="hud-state-pill state-isometric" id="hudStatePill">= 等長</span>
+          </div>
+          <div class="hud-meter-row">
+            <div class="hud-length-track">
+              <div class="hud-length-fill state-isometric" id="hudLengthBar" style="width: 50%"></div>
+            </div>
+            <span class="hud-length-val" id="hudLengthVal">100% · 中段位</span>
+          </div>
+        </div>
+
+        <!-- Peak tension + force badges -->
+        <div class="stage-floating-tags">
+          <span class="peak-pill" id="peakTensionPill" hidden>★ 正處於最受力段</span>
+          <span class="force-badge" id="forceLegendBadge" hidden>↓ 重力方向</span>
+        </div>
+
+        <!-- 2D Side-View SVG Skeleton -->
+        <div class="svg-wrap">
+          <svg id="svgStage" viewBox="0 0 360 360" role="img" aria-label="2D side-view skeleton and muscle length simulator"></svg>
+        </div>
+
+        <!-- Optional 2D projection note for horizontal/frontal exercises -->
+        <div class="plane-note" id="planeNoteBanner" hidden></div>
+
+        <!-- State Legend + Stage View Toggles -->
+        <div class="stage-footer">
+          <div class="state-legend" aria-label="Muscle state legend">
+            <span class="legend-item">
+              <span class="swatch sw-lengthening"></span>
+              <span id="legendLengthening">拉長中</span>
+            </span>
+            <span class="legend-item">
+              <span class="swatch sw-shortening"></span>
+              <span id="legendShortening">縮短中</span>
+            </span>
+            <span class="legend-item">
+              <span class="swatch sw-isometric"></span>
+              <span id="legendIsometric">等長</span>
+            </span>
+          </div>
+
+          <div class="stage-toggles">
+            <label class="chip-toggle" id="toggleAllWrap">
+              <input type="checkbox" id="toggleAllMuscles" />
+              <span id="toggleAllLabel">顯示全部肌肉</span>
+            </label>
+            <label class="chip-toggle" id="toggleForceWrap">
+              <input type="checkbox" id="toggleForceVector" checked />
+              <span id="toggleForceLabel">阻力方向</span>
+            </label>
+            <label class="chip-toggle">
+              <input type="checkbox" id="toggleAngles" checked />
+              <span id="toggleAnglesLabel">關節角度</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exercise Playback & Rep Progress Controls -->
+      <div class="panel-card" id="exerciseControls">
+        <div class="playback-bar">
+          <button type="button" id="btnPlay" class="btn-primary playing">❚❚ 暫停</button>
+          <button type="button" id="btnSpeed" class="btn-speed" title="Playback speed">1x</button>
+          <div class="jump-group">
+            <button type="button" id="btnJumpLongest" class="btn-jump">跳至最長</button>
+            <button type="button" id="btnJumpMid" class="btn-jump">跳至中段</button>
+            <button type="button" id="btnJumpShortest" class="btn-jump">跳至最短</button>
+          </div>
+        </div>
+
+        <div class="rep-slider-block">
+          <div class="rep-header">
+            <span id="repProgressLabel">動作行程</span>
+            <div class="rep-header-right">
+              <span id="modifiedPill" class="modified-pill" hidden>已手動微調</span>
+              <span id="repPctVal" class="rep-pct">35%</span>
+            </div>
+          </div>
+
+          <div class="rep-track-wrap">
+            <div class="peak-range-bar" id="peakRangeBar" title="Peak tension zone"></div>
+            <input type="range" id="repSlider" min="0" max="100" step="1" value="35" />
+          </div>
+
+          <div class="rep-scale-labels">
+            <span id="repLeftLabel">最長位</span>
+            <span id="repMidLabel">中段位</span>
+            <span id="repRightLabel">最短位</span>
+          </div>
+        </div>
+
+        <details class="fine-tune-box" id="fineTuneDetails">
+          <summary id="fineTuneSummary">微調關節角度（選用）</summary>
+          <div class="fine-tune-inner">
+            <button type="button" id="btnResetExercise" class="btn-reset-sm" hidden>重設回動作預設</button>
+            <div id="exSlidersContainer" class="sliders-stack"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- Right / Bottom Column: Selectors, Teaching Notes, or Free Mode Controls -->
+    <section class="controls-column">
+      <!-- Exercise Mode: Muscle & Exercise Selectors -->
+      <div class="panel-card" id="exerciseSelectors">
+        <div class="section-label" id="lblSelectMuscle">1. 選擇目標肌肉</div>
+        <div class="muscle-grid" id="muscleGrid"></div>
+
+        <div class="section-label mt-14" id="lblSelectExercise">2. 選擇動作（主打受力位置）</div>
+        <div class="exercise-list" id="exerciseList"></div>
+      </div>
+
+      <!-- Exercise Mode: Teaching Notes -->
+      <div class="panel-card teaching-card" id="teachingSection">
+        <div class="teaching-head">
+          <span class="section-label" id="teachingTitle">動作教學重點</span>
+          <span class="pos-badge pos-shortened" id="teachingHeaderBadge">主打：最短位 Shortened</span>
+        </div>
+        <h2 class="teaching-ex-name" id="teachingExName">胸肌 · 纜繩夾胸</h2>
+        <p class="teaching-summary" id="teachingSummary"></p>
+        <div class="teaching-meta" id="teachingMeta"></div>
+      </div>
+
+      <!-- Free Mode: Joint Sliders & Pose Presets -->
+      <div class="panel-card" id="freeControls" hidden>
+        <div class="free-head">
+          <span class="section-label" id="freeSlidersTitle">關節角度控制</span>
+          <button type="button" id="btnResetFree" class="btn-reset-sm">重設姿勢</button>
+        </div>
+        <p class="free-hint" id="freeHint"></p>
+
+        <div class="preset-row">
+          <button type="button" id="presetNeutral" class="btn-preset">站立中立</button>
+          <button type="button" id="presetOverhead" class="btn-preset">過頭伸展</button>
+          <button type="button" id="presetSquat" class="btn-preset">深蹲底位</button>
+          <button type="button" id="presetHinge" class="btn-preset">髖鉸鏈</button>
+          <button type="button" id="presetCurl" class="btn-preset">彎舉收縮</button>
+        </div>
+
+        <div id="freeSlidersContainer" class="sliders-stack"></div>
+      </div>
+
+      <!-- Free Mode: Live All-Muscles Readout -->
+      <div class="panel-card" id="freeMuscleSection" hidden>
+        <div class="free-head">
+          <div>
+            <span class="section-label" id="liveMusclesTitle">即時肌肉長度與狀態</span>
+            <p class="sub-hint" id="liveMusclesHint">點擊肌肉可單獨聚焦</p>
+          </div>
+          <div class="filter-pills">
+            <button type="button" id="filterAll" class="filter-pill active">全部</button>
+            <button type="button" id="filterUpper" class="filter-pill">上肢</button>
+            <button type="button" id="filterLower" class="filter-pill">下肢</button>
+            <button type="button" id="filterCore" class="filter-pill">核心</button>
+          </div>
+        </div>
+        <div class="free-muscle-grid" id="freeMuscleGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="disclaimer-banner">
+      <span class="disclaimer-dot" aria-hidden="true">i</span>
+      <span id="disclaimerText">教學示意模型：本程式採用簡化二維（2D）肌肉長度模型作健身教學參考，並非醫學診斷或精確生物力學量度。</span>
+    </div>
+  </footer>
+
+  <!-- About / Disclaimer / Install Help Modal -->
+  <div class="modal-backdrop" id="infoModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">關於本教學模擬器</h2>
+      <p id="modalBody1"></p>
+      <p id="modalBody2" class="modal-note"></p>
+      <hr class="modal-divider" />
+      <h3 id="modalInstallTitle">手機安裝與離線使用</h3>
+      <ul class="install-list">
+        <li id="modalInstallIOS"></li>
+        <li id="modalInstallAndroid"></li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" id="modalClose" class="btn-primary">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

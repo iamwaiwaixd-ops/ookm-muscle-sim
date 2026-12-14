@@ -1,0 +1,759 @@
+import { createTranslator } from './i18n.js';
+import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js';
+import { EXERCISES, EXERCISE_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js';
+import { renderSkeletonScene } from './skeleton.js';
+
+const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
+
+const FREE_PRESETS = {
+  neutral: { bodyTilt: 0, spine: 0, shoulder: 10, elbow: 12, hip: 4, knee: 6, ankle: 0 },
+  overhead: { bodyTilt: 0, spine: -4, shoulder: 170, elbow: 120, hip: 4, knee: 6, ankle: 0 },
+  squat: { bodyTilt: 32, spine: 2, shoulder: 45, elbow: 35, hip: 112, knee: 120, ankle: 28 },
+  hinge: { bodyTilt: 76, spine: 0, shoulder: 74, elbow: 6, hip: 92, knee: 14, ankle: 4 },
+  curl: { bodyTilt: 0, spine: 0, shoulder: 25, elbow: 136, hip: 6, knee: 8, ankle: 0 },
+};
+
+const JOINT_CONFIGS = [
+  { key: 'shoulder', labelKey: 'jointShoulder', min: -55, max: 180, step: 1 },
+  { key: 'elbow', labelKey: 'jointElbow', min: 0, max: 145, step: 1 },
+  { key: 'hip', labelKey: 'jointHip', min: -30, max: 130, step: 1 },
+  { key: 'knee', labelKey: 'jointKnee', min: 0, max: 135, step: 1 },
+  { key: 'ankle', labelKey: 'jointAnkle', min: -45, max: 35, step: 1 },
+  { key: 'spine', labelKey: 'jointSpine', min: -20, max: 50, step: 1 },
+];
+
+const state = {
+  lang: localStorage.getItem(STORAGE_LANG_KEY) === 'en' ? 'en' : 'zh',
+  mode: 'exercise', // 'exercise' | 'free'
+  selectedMuscleId: 'chest',
+  selectedExerciseId: 'cable_fly',
+  progress: 0.35, // 0 (longest) -> 1 (shortest)
+  isPlaying: true,
+  animDir: 1, // +1 concentric, -1 eccentric
+  dwellTimer: 0,
+  speed: 1,
+  customPoseOverride: null,
+  freePose: { ...FREE_PRESETS.neutral },
+  freeFilter: 'all',
+  spotlightMuscleId: null,
+  showAllMuscles: false,
+  showForceVector: true,
+  showAngles: true,
+  fineTuneOpen: false,
+  prevNorms: null,
+  activeStates: {}, // muscleId -> 'lengthening' | 'shortening' | 'isometric'
+  idleResetTimer: null,
+  tween: null, // { from, to, start, duration }
+  deferredInstallPrompt: null,
+  isOfflineReady: false,
+};
+
+const t = createTranslator(() => state.lang);
+
+// DOM references populated on init
+const dom = {};
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function getCurrentExercise() {
+  return EXERCISE_MAP[state.selectedExerciseId] || getExercisesByMuscle(state.selectedMuscleId)[0] || EXERCISES[0];
+}
+
+function getActivePose() {
+  if (state.mode === 'free') {
+    return state.freePose;
+  }
+  if (state.customPoseOverride) {
+    return state.customPoseOverride;
+  }
+  return sampleExercisePose(getCurrentExercise(), state.progress);
+}
+
+function getPositionBadgeKey(pos) {
+  if (pos === 'shortened') return 'posShortenedBadge';
+  if (pos === 'lengthened') return 'posLengthenedBadge';
+  if (pos === 'mid_lengthened') return 'posMidLengthenedBadge';
+  return 'posMidBadge';
+}
+
+function getPositionShortKey(pos) {
+  if (pos === 'shortened') return 'posShortened';
+  if (pos === 'lengthened') return 'posLengthened';
+  if (pos === 'mid_lengthened') return 'posMidLengthened';
+  return 'posMid';
+}
+
+function getStateLabel(muscleState, short = false) {
+  if (muscleState === 'lengthening') return t(short ? 'stateLengtheningShort' : 'stateLengthening');
+  if (muscleState === 'shortening') return t(short ? 'stateShorteningShort' : 'stateShortening');
+  return t(short ? 'stateIsometricShort' : 'stateIsometric');
+}
+
+function getStateIcon(muscleState) {
+  if (muscleState === 'lengthening') return '↔';
+  if (muscleState === 'shortening') return '→←';
+  return '=';
+}
+
+/**
+ * Evaluate all muscles and update velocity-based lengthening/shortening/isometric states.
+ */
+function computeMuscleEval(pose, isContinuousAnim = false) {
+  const threshold = isContinuousAnim ? 0.00035 : 0.0009;
+  const raw = evaluateAllMuscles(pose, state.prevNorms, threshold);
+
+  // Save current norms for next comparison
+  const nextNorms = {};
+  for (const m of MUSCLES) {
+    nextNorms[m.id] = raw[m.id].norm;
+    if (isContinuousAnim) {
+      if (state.dwellTimer > 0) {
+        raw[m.id].state = 'isometric';
+      }
+      state.activeStates[m.id] = raw[m.id].state;
+    } else if (raw[m.id].state !== 'isometric') {
+      state.activeStates[m.id] = raw[m.id].state;
+    } else if (state.activeStates[m.id]) {
+      // Keep sticky movement state briefly while dragging slowly
+      raw[m.id].state = state.activeStates[m.id];
+    }
+  }
+  state.prevNorms = nextNorms;
+  return raw;
+}
+
+function scheduleIdleIsometricReset() {
+  clearTimeout(state.idleResetTimer);
+  state.idleResetTimer = setTimeout(() => {
+    for (const m of MUSCLES) {
+      state.activeStates[m.id] = 'isometric';
+    }
+    renderFrame(false);
+  }, 520);
+}
+
+function renderStaticText() {
+  document.documentElement.lang = state.lang === 'zh' ? 'zh-Hant' : 'en';
+  dom.appTitle.textContent = t('appTitle');
+  dom.appSubtitle.textContent = t('appSubtitle');
+  dom.langToggle.textContent = t('langToggle');
+  dom.infoBtn.textContent = t('infoBtn');
+  dom.installBtn.textContent = t('installBtn');
+  dom.offlineBadge.textContent = t('offlineReady');
+  dom.tabExercise.textContent = t('modeExercise');
+  dom.tabFree.textContent = t('modeFree');
+
+  dom.lblSelectMuscle.textContent = t('selectMuscle');
+  dom.lblSelectExercise.textContent = t('selectExercise');
+  dom.freeHint.textContent = t('freeModeHint');
+
+  dom.toggleAllLabel.textContent = t('showAllMuscles');
+  dom.toggleForceLabel.textContent = t('showForceVector');
+  dom.toggleAnglesLabel.textContent = t('showAngles');
+
+  dom.legendLengthening.textContent = t('stateLengtheningShort');
+  dom.legendShortening.textContent = t('stateShorteningShort');
+  dom.legendIsometric.textContent = t('stateIsometricShort');
+
+  dom.repProgressLabel.textContent = t('repProgress');
+  dom.repLeftLabel.textContent = t('longestPoint');
+  dom.repMidLabel.textContent = t('midPoint');
+  dom.repRightLabel.textContent = t('shortestPoint');
+  dom.btnJumpLongest.textContent = t('jumpLongest');
+  dom.btnJumpMid.textContent = t('jumpMid');
+  dom.btnJumpShortest.textContent = t('jumpShortest');
+  dom.btnResetExercise.textContent = t('resetToExercise');
+  dom.btnResetFree.textContent = t('resetPose');
+
+  dom.teachingTitle.textContent = t('teachingNoteTitle');
+  dom.fineTuneSummary.textContent = t('fineTuneJoints');
+  dom.freeSlidersTitle.textContent = t('jointSlidersTitle');
+  dom.liveMusclesTitle.textContent = t('liveMusclesTitle');
+  dom.liveMusclesHint.textContent = t('tapToSpotlight');
+
+  dom.presetNeutral.textContent = t('presetNeutral');
+  dom.presetOverhead.textContent = t('presetOverhead');
+  dom.presetSquat.textContent = t('presetSquat');
+  dom.presetHinge.textContent = t('presetHinge');
+  dom.presetCurl.textContent = t('presetCurl');
+
+  dom.filterAll.textContent = t('allMusclesFilter');
+  dom.filterUpper.textContent = t('upperFilter');
+  dom.filterLower.textContent = t('lowerFilter');
+  dom.filterCore.textContent = t('coreFilter');
+
+  dom.disclaimerText.textContent = t('disclaimerBanner');
+  dom.modalTitle.textContent = t('disclaimerModalTitle');
+  dom.modalBody1.textContent = t('disclaimerModalBody1');
+  dom.modalBody2.textContent = t('disclaimerModalBody2');
+  dom.modalInstallTitle.textContent = t('installHelpTitle');
+  dom.modalInstallIOS.textContent = t('installHelpIOS');
+  dom.modalInstallAndroid.textContent = t('installHelpAndroid');
+  dom.modalClose.textContent = t('close');
+}
+
+function renderMusclePills() {
+  dom.muscleGrid.innerHTML = '';
+  for (const m of MUSCLES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `muscle-pill${m.id === state.selectedMuscleId ? ' active' : ''}`;
+    btn.dataset.region = m.region;
+    btn.innerHTML = `
+      <span class="pill-name">${m.name[state.lang]}</span>
+      <span class="pill-sub">${state.lang === 'zh' ? m.name.en : m.name.zh}</span>
+    `;
+    btn.addEventListener('click', () => {
+      state.selectedMuscleId = m.id;
+      const exList = getExercisesByMuscle(m.id);
+      if (exList.length) {
+        state.selectedExerciseId = exList[0].id;
+      }
+      state.customPoseOverride = null;
+      state.progress = 0.25;
+      state.animDir = 1;
+      state.dwellTimer = 0;
+      state.prevNorms = null;
+      renderMusclePills();
+      renderExerciseCards();
+      renderTeachingCard();
+      syncSlidersToPose();
+      renderFrame(false);
+    });
+    dom.muscleGrid.appendChild(btn);
+  }
+}
+
+function renderExerciseCards() {
+  const list = getExercisesByMuscle(state.selectedMuscleId);
+  dom.exerciseList.innerHTML = '';
+
+  for (const ex of list) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `exercise-card${ex.id === state.selectedExerciseId ? ' active' : ''}`;
+    const posClass = `pos-${ex.position}`;
+    card.innerHTML = `
+      <div class="ex-card-top">
+        <span class="ex-name">${ex.name[state.lang]}</span>
+        <span class="pos-badge ${posClass}">${t(getPositionShortKey(ex.position))}</span>
+      </div>
+      <div class="ex-sub">${state.lang === 'zh' ? ex.name.en : ex.name.zh}</div>
+    `;
+    card.addEventListener('click', () => {
+      state.selectedExerciseId = ex.id;
+      state.customPoseOverride = null;
+      state.progress = 0.25;
+      state.animDir = 1;
+      state.dwellTimer = 0;
+      state.prevNorms = null;
+      renderExerciseCards();
+      renderTeachingCard();
+      syncSlidersToPose();
+      renderFrame(false);
+    });
+    dom.exerciseList.appendChild(card);
+  }
+}
+
+function renderTeachingCard() {
+  const ex = getCurrentExercise();
+  const note = ex.notes[state.lang];
+  const muscle = MUSCLE_MAP[ex.muscleId];
+
+  dom.teachingHeaderBadge.className = `pos-badge pos-${ex.position}`;
+  dom.teachingHeaderBadge.textContent = t(getPositionBadgeKey(ex.position));
+  dom.teachingExName.textContent = `${muscle.name[state.lang]} · ${ex.name[state.lang]}`;
+  dom.teachingSummary.textContent = note.summary;
+
+  dom.teachingMeta.innerHTML = `
+    <div class="meta-row"><span class="meta-k">${t('peakZoneLabel')}</span><span class="meta-v">${note.peak}</span></div>
+    <div class="meta-row"><span class="meta-k">${t('longestLabel')}</span><span class="meta-v">${note.longest}</span></div>
+    <div class="meta-row"><span class="meta-k">${t('shortestLabel')}</span><span class="meta-v">${note.shortest}</span></div>
+    <div class="meta-row"><span class="meta-k">${t('cueLabel')}</span><span class="meta-v">${note.cue}</span></div>
+  `;
+
+  if (ex.planeNote) {
+    dom.planeNoteBanner.textContent = t(ex.planeNote);
+    dom.planeNoteBanner.hidden = false;
+  } else {
+    dom.planeNoteBanner.hidden = true;
+  }
+
+  // Update peak zone visual highlight bar on the rep slider
+  const [pStart, pEnd] = ex.peakRange;
+  dom.peakRangeBar.style.left = `${(pStart * 100).toFixed(1)}%`;
+  dom.peakRangeBar.style.width = `${((pEnd - pStart) * 100).toFixed(1)}%`;
+}
+
+function buildJointSliders(container, targetMode) {
+  container.innerHTML = '';
+  for (const cfg of JOINT_CONFIGS) {
+    const row = document.createElement('div');
+    row.className = 'slider-row';
+    row.innerHTML = `
+      <div class="slider-header">
+        <label for="${targetMode}-${cfg.key}">${t(cfg.labelKey)}</label>
+        <span class="slider-val" id="${targetMode}-${cfg.key}-val">0°</span>
+      </div>
+      <input type="range" id="${targetMode}-${cfg.key}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="0" />
+    `;
+    const input = row.querySelector('input');
+    input.addEventListener('input', () => {
+      const val = Number(input.value);
+      if (targetMode === 'free') {
+        state.freePose[cfg.key] = val;
+      } else {
+        state.isPlaying = false;
+        state.tween = null;
+        if (!state.customPoseOverride) {
+          state.customPoseOverride = { ...sampleExercisePose(getCurrentExercise(), state.progress) };
+        }
+        state.customPoseOverride[cfg.key] = val;
+        updatePlayButton();
+      }
+      $(`${targetMode}-${cfg.key}-val`).textContent = `${Math.round(val)}°`;
+      renderFrame(false);
+      scheduleIdleIsometricReset();
+    });
+    container.appendChild(row);
+  }
+}
+
+function syncSlidersToPose() {
+  const pose = getActivePose();
+  const prefix = state.mode === 'free' ? 'free' : 'ex';
+  for (const cfg of JOINT_CONFIGS) {
+    const input = $(`${prefix}-${cfg.key}`);
+    const valEl = $(`${prefix}-${cfg.key}-val`);
+    if (input && valEl) {
+      const v = Math.round(pose[cfg.key] || 0);
+      input.value = String(v);
+      valEl.textContent = `${v}°`;
+    }
+  }
+  dom.repSlider.value = String(Math.round(state.progress * 100));
+  dom.repPctVal.textContent = `${Math.round(state.progress * 100)}%`;
+  dom.btnResetExercise.hidden = !state.customPoseOverride;
+  dom.modifiedPill.hidden = !state.customPoseOverride;
+}
+
+function updatePlayButton() {
+  dom.btnPlay.innerHTML = state.isPlaying
+    ? `<span class="icon">❚❚</span> ${t('pause')}`
+    : `<span class="icon">▶</span> ${t('play')}`;
+  dom.btnPlay.classList.toggle('playing', state.isPlaying);
+}
+
+function updateModeVisibility() {
+  const isEx = state.mode === 'exercise';
+  dom.tabExercise.classList.toggle('active', isEx);
+  dom.tabFree.classList.toggle('active', !isEx);
+  dom.exerciseSelectors.hidden = !isEx;
+  dom.exerciseControls.hidden = !isEx;
+  dom.teachingSection.hidden = !isEx;
+  dom.freeControls.hidden = isEx;
+  dom.freeMuscleSection.hidden = isEx;
+  dom.toggleAllWrap.hidden = !isEx;
+  dom.toggleForceWrap.hidden = !isEx;
+  if (!isEx) {
+    dom.planeNoteBanner.hidden = true;
+  } else {
+    renderTeachingCard();
+  }
+  syncSlidersToPose();
+}
+
+function renderFreeMuscleCards(muscleEval) {
+  dom.freeMuscleGrid.innerHTML = '';
+  const visible = MUSCLES.filter((m) => state.freeFilter === 'all' || m.region === state.freeFilter);
+
+  for (const m of visible) {
+    const ev = muscleEval[m.id];
+    const isSpot = state.spotlightMuscleId === m.id;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `muscle-stat-card state-${ev.state}${isSpot ? ' spotlight' : ''}`;
+    card.innerHTML = `
+      <div class="ms-top">
+        <span class="ms-name">${m.name[state.lang]}</span>
+        <span class="ms-pct">${ev.pct}%</span>
+      </div>
+      <div class="ms-bar-track">
+        <div class="ms-bar-fill state-${ev.state}" style="width:${(ev.norm * 100).toFixed(0)}%"></div>
+      </div>
+      <div class="ms-bottom">
+        <span class="ms-state-tag state-${ev.state}">${getStateIcon(ev.state)} ${getStateLabel(ev.state, true)}</span>
+        <span class="ms-zone">${t(getPositionShortKey(ev.zone))}</span>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      state.spotlightMuscleId = state.spotlightMuscleId === m.id ? null : m.id;
+      renderFrame(false);
+    });
+    dom.freeMuscleGrid.appendChild(card);
+  }
+}
+
+/**
+ * Render one complete frame: muscle math, SVG skeleton, live HUD badges, and live readouts.
+ */
+function renderFrame(isContinuousAnim = false) {
+  const pose = getActivePose();
+  const exercise = state.mode === 'exercise' ? getCurrentExercise() : null;
+  const muscleEval = computeMuscleEval(pose, isContinuousAnim);
+
+  let isPeakTension = false;
+  if (exercise && !state.customPoseOverride) {
+    const [pStart, pEnd] = exercise.peakRange;
+    isPeakTension = state.progress >= pStart && state.progress <= pEnd;
+  }
+
+  // Render SVG scene
+  renderSkeletonScene(dom.svgStage, {
+    pose,
+    muscleEval,
+    mode: state.mode,
+    exercise,
+    targetMuscleId: state.mode === 'exercise' ? state.selectedMuscleId : null,
+    spotlightMuscleId: state.mode === 'free' ? state.spotlightMuscleId : null,
+    freeFilter: state.freeFilter,
+    showAllMuscles: state.showAllMuscles,
+    showForceVector: state.showForceVector,
+    showAngles: state.showAngles,
+    isPeakTension,
+    onSelectMuscle: (mId) => {
+      if (state.mode === 'free') {
+        state.spotlightMuscleId = state.spotlightMuscleId === mId ? null : mId;
+        renderFrame(false);
+      }
+    },
+  });
+
+  // Update stage live HUD badge
+  const focusId = state.mode === 'exercise' ? state.selectedMuscleId : state.spotlightMuscleId;
+  if (focusId && muscleEval[focusId]) {
+    const m = MUSCLE_MAP[focusId];
+    const ev = muscleEval[focusId];
+    dom.hudMuscleName.textContent = m.name[state.lang];
+    dom.hudStatePill.className = `hud-state-pill state-${ev.state}`;
+    dom.hudStatePill.textContent = `${getStateIcon(ev.state)} ${getStateLabel(ev.state, true)}`;
+    dom.hudLengthVal.textContent = `${ev.pct}% · ${t(getPositionShortKey(ev.zone))}`;
+    dom.hudLengthBar.style.width = `${(ev.norm * 100).toFixed(0)}%`;
+    dom.hudLengthBar.className = `hud-length-fill state-${ev.state}`;
+    dom.stageHud.hidden = false;
+  } else {
+    // Free mode with no spotlight: summarize actively moving muscles
+    const moving = MUSCLES.filter((m) => muscleEval[m.id].state !== 'isometric');
+    dom.hudMuscleName.textContent =
+      moving.length > 0
+        ? moving.slice(0, 3).map((m) => m.name[state.lang]).join(' · ')
+        : t('modeFree');
+    const primaryState = moving[0] ? muscleEval[moving[0].id].state : 'isometric';
+    dom.hudStatePill.className = `hud-state-pill state-${primaryState}`;
+    dom.hudStatePill.textContent = `${getStateIcon(primaryState)} ${getStateLabel(primaryState, true)}`;
+    dom.hudLengthVal.textContent = moving.length > 0 ? `${moving.length} ${state.lang === 'zh' ? '組肌群變化中' : 'muscles changing'}` : t('tapToSpotlight');
+    dom.hudLengthBar.style.width = '50%';
+    dom.hudLengthBar.className = `hud-length-fill state-${primaryState}`;
+    dom.stageHud.hidden = false;
+  }
+
+  // Peak tension floating pill
+  dom.peakTensionPill.hidden = !(state.mode === 'exercise' && isPeakTension);
+  dom.peakTensionPill.textContent = t('peakTensionActive');
+
+  // Force vector caption
+  if (state.mode === 'exercise' && state.showForceVector && exercise) {
+    dom.forceLegendBadge.hidden = false;
+    dom.forceLegendBadge.className = `force-badge force-${exercise.forceType}`;
+    dom.forceLegendBadge.textContent = exercise.forceType === 'cable' ? `↗ ${t('forceCable')}` : `↓ ${t('forceGravity')}`;
+  } else {
+    dom.forceLegendBadge.hidden = true;
+  }
+
+  // Sync sliders & free mode live list
+  if (state.mode === 'exercise') {
+    dom.repSlider.value = String(Math.round(state.progress * 100));
+    dom.repPctVal.textContent = `${Math.round(state.progress * 100)}%`;
+    if (state.fineTuneOpen && !state.customPoseOverride) {
+      for (const cfg of JOINT_CONFIGS) {
+        const input = $(`ex-${cfg.key}`);
+        const valEl = $(`ex-${cfg.key}-val`);
+        if (input && valEl) {
+          const v = Math.round(pose[cfg.key] || 0);
+          input.value = String(v);
+          valEl.textContent = `${v}°`;
+        }
+      }
+    }
+  } else {
+    renderFreeMuscleCards(muscleEval);
+  }
+}
+
+function tweenProgressTo(targetProgress) {
+  state.isPlaying = false;
+  state.customPoseOverride = null;
+  updatePlayButton();
+  state.tween = {
+    from: state.progress,
+    to: targetProgress,
+    start: performance.now(),
+    duration: 420,
+  };
+}
+
+let lastTick = performance.now();
+function animLoop(now) {
+  const dt = Math.min((now - lastTick) / 1000, 0.08);
+  lastTick = now;
+
+  if (state.mode === 'exercise' && state.tween) {
+    const elapsed = now - state.tween.start;
+    const p = Math.min(1, elapsed / state.tween.duration);
+    // Ease in-out cubic
+    const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    state.progress = state.tween.from + (state.tween.to - state.tween.from) * ease;
+    renderFrame(true);
+    if (p >= 1) {
+      state.tween = null;
+      scheduleIdleIsometricReset();
+    }
+  } else if (state.mode === 'exercise' && state.isPlaying && !state.customPoseOverride) {
+    if (state.dwellTimer > 0) {
+      state.dwellTimer -= dt;
+      renderFrame(true);
+    } else {
+      const rate = 0.36 * state.speed; // full sweep in ~2.8s at 1x
+      state.progress += state.animDir * rate * dt;
+      if (state.progress >= 1) {
+        state.progress = 1;
+        state.animDir = -1;
+        state.dwellTimer = 0.55; // isometric pause at shortest peak
+      } else if (state.progress <= 0) {
+        state.progress = 0;
+        state.animDir = 1;
+        state.dwellTimer = 0.55; // isometric pause at lengthened peak
+      }
+      renderFrame(true);
+    }
+  }
+
+  requestAnimationFrame(animLoop);
+}
+
+function setupPWA() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then(() => {
+        state.isOfflineReady = true;
+        dom.offlineBadge.hidden = false;
+      })
+      .catch(() => {
+        // Silent fallback on non-HTTPS / local file protocol
+      });
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    dom.installBtn.hidden = false;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    state.deferredInstallPrompt = null;
+    dom.installBtn.hidden = true;
+  });
+
+  dom.installBtn.addEventListener('click', async () => {
+    if (!state.deferredInstallPrompt) return;
+    state.deferredInstallPrompt.prompt();
+    await state.deferredInstallPrompt.userChoice;
+    state.deferredInstallPrompt = null;
+    dom.installBtn.hidden = true;
+  });
+}
+
+function bindEvents() {
+  dom.langToggle.addEventListener('click', () => {
+    state.lang = state.lang === 'zh' ? 'en' : 'zh';
+    localStorage.setItem(STORAGE_LANG_KEY, state.lang);
+    renderStaticText();
+    renderMusclePills();
+    renderExerciseCards();
+    renderTeachingCard();
+    buildJointSliders(dom.exSlidersContainer, 'ex');
+    buildJointSliders(dom.freeSlidersContainer, 'free');
+    syncSlidersToPose();
+    updatePlayButton();
+    renderFrame(false);
+  });
+
+  dom.tabExercise.addEventListener('click', () => {
+    state.mode = 'exercise';
+    state.prevNorms = null;
+    updateModeVisibility();
+    renderFrame(false);
+  });
+
+  dom.tabFree.addEventListener('click', () => {
+    state.mode = 'free';
+    state.isPlaying = false;
+    state.tween = null;
+    state.prevNorms = null;
+    for (const m of MUSCLES) state.activeStates[m.id] = 'isometric';
+    updatePlayButton();
+    updateModeVisibility();
+    renderFrame(false);
+  });
+
+  dom.btnPlay.addEventListener('click', () => {
+    if (state.customPoseOverride) {
+      state.customPoseOverride = null;
+      syncSlidersToPose();
+    }
+    state.tween = null;
+    state.isPlaying = !state.isPlaying;
+    updatePlayButton();
+    if (!state.isPlaying) {
+      for (const m of MUSCLES) state.activeStates[m.id] = 'isometric';
+      renderFrame(false);
+    }
+  });
+
+  dom.btnSpeed.addEventListener('click', () => {
+    const speeds = [0.5, 1, 1.5];
+    const nextIdx = (speeds.indexOf(state.speed) + 1) % speeds.length;
+    state.speed = speeds[nextIdx];
+    dom.btnSpeed.textContent = `${state.speed}x`;
+  });
+
+  dom.repSlider.addEventListener('input', () => {
+    state.isPlaying = false;
+    state.tween = null;
+    state.customPoseOverride = null;
+    state.progress = Number(dom.repSlider.value) / 100;
+    updatePlayButton();
+    dom.btnResetExercise.hidden = true;
+    dom.modifiedPill.hidden = true;
+    renderFrame(false);
+    scheduleIdleIsometricReset();
+  });
+
+  dom.btnJumpLongest.addEventListener('click', () => tweenProgressTo(0));
+  dom.btnJumpMid.addEventListener('click', () => tweenProgressTo(0.5));
+  dom.btnJumpShortest.addEventListener('click', () => tweenProgressTo(1));
+
+  dom.btnResetExercise.addEventListener('click', () => {
+    state.customPoseOverride = null;
+    syncSlidersToPose();
+    renderFrame(false);
+  });
+
+  dom.fineTuneDetails.addEventListener('toggle', () => {
+    state.fineTuneOpen = dom.fineTuneDetails.open;
+    if (state.fineTuneOpen) syncSlidersToPose();
+  });
+
+  dom.toggleAllMuscles.addEventListener('change', () => {
+    state.showAllMuscles = dom.toggleAllMuscles.checked;
+    renderFrame(false);
+  });
+
+  dom.toggleForceVector.addEventListener('change', () => {
+    state.showForceVector = dom.toggleForceVector.checked;
+    renderFrame(false);
+  });
+
+  dom.toggleAngles.addEventListener('change', () => {
+    state.showAngles = dom.toggleAngles.checked;
+    renderFrame(false);
+  });
+
+  // Free mode presets & filters
+  const applyFreePreset = (presetKey) => {
+    state.freePose = { ...FREE_PRESETS[presetKey] };
+    syncSlidersToPose();
+    renderFrame(false);
+    scheduleIdleIsometricReset();
+  };
+  dom.presetNeutral.addEventListener('click', () => applyFreePreset('neutral'));
+  dom.presetOverhead.addEventListener('click', () => applyFreePreset('overhead'));
+  dom.presetSquat.addEventListener('click', () => applyFreePreset('squat'));
+  dom.presetHinge.addEventListener('click', () => applyFreePreset('hinge'));
+  dom.presetCurl.addEventListener('click', () => applyFreePreset('curl'));
+  dom.btnResetFree.addEventListener('click', () => {
+    state.spotlightMuscleId = null;
+    applyFreePreset('neutral');
+  });
+
+  const setFilter = (f) => {
+    state.freeFilter = f;
+    [
+      ['all', dom.filterAll],
+      ['upper', dom.filterUpper],
+      ['lower', dom.filterLower],
+      ['core', dom.filterCore],
+    ].forEach(([key, el]) => el.classList.toggle('active', key === f));
+    renderFrame(false);
+  };
+  dom.filterAll.addEventListener('click', () => setFilter('all'));
+  dom.filterUpper.addEventListener('click', () => setFilter('upper'));
+  dom.filterLower.addEventListener('click', () => setFilter('lower'));
+  dom.filterCore.addEventListener('click', () => setFilter('core'));
+
+  // Info / Disclaimer modal
+  dom.infoBtn.addEventListener('click', () => {
+    dom.infoModal.hidden = false;
+  });
+  dom.modalClose.addEventListener('click', () => {
+    dom.infoModal.hidden = true;
+  });
+  dom.infoModal.addEventListener('click', (e) => {
+    if (e.target === dom.infoModal) dom.infoModal.hidden = true;
+  });
+}
+
+function init() {
+  const ids = [
+    'appTitle', 'appSubtitle', 'langToggle', 'infoBtn', 'installBtn', 'offlineBadge',
+    'tabExercise', 'tabFree',
+    'exerciseSelectors', 'lblSelectMuscle', 'muscleGrid', 'lblSelectExercise', 'exerciseList',
+    'svgStage', 'stageHud', 'hudMuscleName', 'hudStatePill', 'hudLengthVal', 'hudLengthBar',
+    'peakTensionPill', 'forceLegendBadge', 'planeNoteBanner',
+    'toggleAllWrap', 'toggleAllMuscles', 'toggleAllLabel',
+    'toggleForceWrap', 'toggleForceVector', 'toggleForceLabel',
+    'toggleAngles', 'toggleAnglesLabel',
+    'legendLengthening', 'legendShortening', 'legendIsometric',
+    'exerciseControls', 'btnPlay', 'btnSpeed', 'repProgressLabel', 'repPctVal', 'repSlider',
+    'peakRangeBar', 'repLeftLabel', 'repMidLabel', 'repRightLabel',
+    'btnJumpLongest', 'btnJumpMid', 'btnJumpShortest', 'btnResetExercise', 'modifiedPill',
+    'fineTuneDetails', 'fineTuneSummary', 'exSlidersContainer',
+    'teachingSection', 'teachingTitle', 'teachingHeaderBadge', 'teachingExName', 'teachingSummary', 'teachingMeta',
+    'freeControls', 'freeHint', 'freeSlidersTitle', 'btnResetFree', 'freeSlidersContainer',
+    'presetNeutral', 'presetOverhead', 'presetSquat', 'presetHinge', 'presetCurl',
+    'freeMuscleSection', 'liveMusclesTitle', 'liveMusclesHint',
+    'filterAll', 'filterUpper', 'filterLower', 'filterCore', 'freeMuscleGrid',
+    'disclaimerText', 'infoModal', 'modalTitle', 'modalBody1', 'modalBody2',
+    'modalInstallTitle', 'modalInstallIOS', 'modalInstallAndroid', 'modalClose',
+  ];
+  for (const id of ids) dom[id] = $(id);
+
+  renderStaticText();
+  renderMusclePills();
+  renderExerciseCards();
+  renderTeachingCard();
+  buildJointSliders(dom.exSlidersContainer, 'ex');
+  buildJointSliders(dom.freeSlidersContainer, 'free');
+  updatePlayButton();
+  updateModeVisibility();
+  bindEvents();
+  setupPWA();
+  renderFrame(false);
+  requestAnimationFrame(animLoop);
+}
+
+document.addEventListener('DOMContentLoaded', init);
