@@ -1,0 +1,72 @@
+/**
+ * Mini orthographic diagrams (relative to the trunk) that complement the side view:
+ *   'top'   = transverse-plane view from above the head: horizontal adduction / abduction
+ *   'front' = frontal-plane view from the front: abduction / adduction
+ * Both arms are drawn (mirrored), using the same 3D arm model as the side view.
+ */
+import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const K = 0.6; // px per cm
+
+function el(tag, attrs = {}) {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+}
+
+export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A' }) {
+  svg.innerHTML = '';
+  const F = armFrame(pose);
+  const W = 130;
+  const cx = W / 2;
+  const shoulderHalf = 17;
+
+  // Background
+  svg.appendChild(el('rect', { x: 0, y: 0, width: W, height: W, rx: 10, fill: 'rgba(9,16,31,0.88)', stroke: 'rgba(148,163,184,0.35)' }));
+
+  let cy;
+  let mapR; // (3D vector) -> screen delta for near-side (right) arm
+  if (view === 'top') {
+    cy = 74;
+    // x (anterior) -> up on screen, z (lateral) -> right
+    mapR = (p) => ({ x: p.z * K, y: -p.x * K });
+    // frontal line + forward arrow
+    svg.appendChild(el('line', { x1: 8, y1: cy, x2: W - 8, y2: cy, stroke: 'rgba(148,163,184,0.30)', 'stroke-dasharray': '3 3' }));
+    svg.appendChild(el('line', { x1: cx, y1: cy, x2: cx, y2: 12, stroke: 'rgba(56,189,248,0.35)', 'stroke-dasharray': '3 3' }));
+    // trunk (transverse section) + head with nose pointing anterior
+    svg.appendChild(el('ellipse', { cx, cy: cy + 3, rx: shoulderHalf + 4, ry: 9, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.2 }));
+    svg.appendChild(el('circle', { cx, cy: cy + 1, r: 7, fill: '#0F172A', stroke: '#CBD5E1', 'stroke-width': 1.2 }));
+    svg.appendChild(el('polygon', { points: `${cx - 3},${cy - 5} ${cx + 3},${cy - 5} ${cx},${cy - 10}`, fill: '#38BDF8' }));
+  } else {
+    cy = 46;
+    // z (lateral) -> right, y (up) -> up
+    mapR = (p) => ({ x: p.z * K, y: -p.y * K });
+    svg.appendChild(el('line', { x1: 8, y1: cy, x2: W - 8, y2: cy, stroke: 'rgba(148,163,184,0.30)', 'stroke-dasharray': '3 3' }));
+    // head + trunk (frontal)
+    svg.appendChild(el('circle', { cx, cy: cy - 15, r: 8, fill: '#0F172A', stroke: '#CBD5E1', 'stroke-width': 1.2 }));
+    svg.appendChild(el('rect', { x: cx - shoulderHalf, y: cy - 4, width: shoulderHalf * 2, height: 44, rx: 7, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.2 }));
+  }
+
+  // Draw both arms (right = near side, left = mirrored)
+  for (const side of [1, -1]) {
+    const sx = cx + side * shoulderHalf;
+    const map = (p) => {
+      const r = mapR(p);
+      return { x: sx + side * r.x, y: cy + r.y };
+    };
+    const s = { x: sx, y: cy };
+    const e = map(F.elbow);
+    const w = map(F.wrist);
+    svg.appendChild(el('line', { x1: s.x, y1: s.y, x2: e.x, y2: e.y, stroke: armColor, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.9 }));
+    svg.appendChild(el('line', { x1: e.x, y1: e.y, x2: w.x, y2: w.y, stroke: '#CBD5E1', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+    svg.appendChild(el('circle', { cx: s.x, cy: s.y, r: 2.8, fill: '#38BDF8' }));
+    svg.appendChild(el('circle', { cx: e.x, cy: e.y, r: 2.5, fill: '#F8FAFC' }));
+    svg.appendChild(el('circle', { cx: w.x, cy: w.y, r: 3, fill: '#FB923C' }));
+  }
+
+  if (view === 'top') {
+    return { angle: Math.round(horizontalAngleDeg(F)) };
+  }
+  return { angle: Math.round(frontalAbductionDeg(F)) };
+}

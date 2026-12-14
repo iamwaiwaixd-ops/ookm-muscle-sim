@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ookm-muscle-sim-v2';
+const CACHE_NAME = 'ookm-muscle-sim-v3';
 
 const APP_SHELL = [
   './',
@@ -6,9 +6,11 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './css/styles.css',
   './js/i18n.js',
+  './js/kinematics3d.js',
   './js/muscles.js',
   './js/exercises.js',
   './js/skeleton.js',
+  './js/miniview.js',
   './js/app.js',
   './assets/icon.svg',
   './assets/icon-192.png',

@@ -372,6 +372,7 @@ button {
 }
 
 .svg-wrap {
+  position: relative;
   width: 100%;
   aspect-ratio: 1 / 0.92;
   max-height: 360px;
@@ -386,6 +387,59 @@ button {
   height: 100%;
   display: block;
   touch-action: manipulation;
+}
+
+.mini-view {
+  position: absolute;
+  left: 8px;
+  top: 34px;
+  width: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  z-index: 5;
+}
+
+.mini-view[hidden] {
+  display: none;
+}
+
+.mini-view svg {
+  width: 104px;
+  height: 104px;
+  display: block;
+}
+
+.mini-toggle {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  text-align: center;
+}
+
+.mini-val {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #fde68a;
+  text-align: center;
+  background: rgba(9, 16, 31, 0.8);
+  border-radius: 6px;
+  padding: 2px 4px;
+}
+
+@media (min-width: 860px) {
+  .mini-view {
+    width: 124px;
+  }
+  .mini-view svg {
+    width: 124px;
+    height: 124px;
+  }
 }
 
 .plane-note {

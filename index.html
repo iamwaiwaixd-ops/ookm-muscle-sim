@@ -68,6 +68,11 @@
         <!-- 2D Side-View SVG Skeleton -->
         <div class="svg-wrap">
           <svg id="svgStage" viewBox="0 0 360 360" role="img" aria-label="2D side-view skeleton and muscle length simulator"></svg>
+          <div class="mini-view" id="miniViewWrap" hidden>
+            <button type="button" class="mini-toggle" id="miniViewToggle">俯視</button>
+            <svg id="miniView" viewBox="0 0 130 130" aria-label="Top / front mini view"></svg>
+            <div class="mini-val" id="miniViewVal"></div>
+          </div>
         </div>
 
         <!-- Optional 2D projection note for horizontal/frontal exercises -->
@@ -186,6 +191,7 @@
           <button type="button" id="presetSquat" class="btn-preset">深蹲底位</button>
           <button type="button" id="presetHinge" class="btn-preset">髖鉸鏈</button>
           <button type="button" id="presetCurl" class="btn-preset">彎舉收縮</button>
+          <button type="button" id="presetLateral" class="btn-preset">側平舉位</button>
         </div>
 
         <div id="freeSlidersContainer" class="sliders-stack"></div>

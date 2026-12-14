@@ -1,23 +1,27 @@
 import { createTranslator } from './i18n.js';
 import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js';
 import { EXERCISES, EXERCISE_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js';
-import { renderSkeletonScene } from './skeleton.js';
+import { renderSkeletonScene, STATE_COLORS } from './skeleton.js';
+import { renderMiniView } from './miniview.js';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
 
 const FREE_PRESETS = {
-  neutral: { bodyTilt: 0, spine: 0, shoulder: 10, elbow: 12, hip: 4, knee: 6, ankle: 0 },
-  overhead: { bodyTilt: 0, spine: -4, shoulder: 170, elbow: 120, hip: 4, knee: 6, ankle: 0 },
-  squat: { bodyTilt: 32, spine: 2, shoulder: 45, elbow: 35, hip: 112, knee: 120, ankle: 28 },
-  hinge: { bodyTilt: 76, spine: 0, shoulder: 74, elbow: 6, hip: 92, knee: 14, ankle: 4 },
-  curl: { bodyTilt: 0, spine: 0, shoulder: 25, elbow: 136, hip: 6, knee: 8, ankle: 0 },
+  neutral: { bodyTilt: 0, spine: 0, shoulder: 10, plane: 0, rot: 0, elbow: 12, hip: 4, knee: 6, ankle: 0 },
+  overhead: { bodyTilt: 0, spine: -4, shoulder: 170, plane: 0, rot: 0, elbow: 120, hip: 4, knee: 6, ankle: 0 },
+  squat: { bodyTilt: 32, spine: 2, shoulder: 45, plane: 0, rot: 0, elbow: 35, hip: 112, knee: 120, ankle: 28 },
+  hinge: { bodyTilt: 76, spine: 0, shoulder: 74, plane: 0, rot: 0, elbow: 6, hip: 92, knee: 14, ankle: 4 },
+  curl: { bodyTilt: 0, spine: 0, shoulder: 25, plane: 0, rot: 0, elbow: 136, hip: 6, knee: 8, ankle: 0 },
+  lateral: { bodyTilt: 0, spine: 0, shoulder: 90, plane: 88, rot: 90, elbow: 15, hip: 4, knee: 6, ankle: 0 },
 };
 
 const JOINT_CONFIGS = [
-  { key: 'shoulder', labelKey: 'jointShoulder', min: -55, max: 180, step: 1 },
-  { key: 'elbow', labelKey: 'jointElbow', min: 0, max: 145, step: 1 },
-  { key: 'hip', labelKey: 'jointHip', min: -30, max: 130, step: 1 },
-  { key: 'knee', labelKey: 'jointKnee', min: 0, max: 135, step: 1 },
+  { key: 'shoulder', labelKey: 'jointShoulder', min: -60, max: 180, step: 1 },
+  { key: 'plane', labelKey: 'jointPlane', min: -40, max: 120, step: 1 },
+  { key: 'rot', labelKey: 'jointRot', min: -90, max: 120, step: 1 },
+  { key: 'elbow', labelKey: 'jointElbow', min: 0, max: 150, step: 1 },
+  { key: 'hip', labelKey: 'jointHip', min: -30, max: 135, step: 1 },
+  { key: 'knee', labelKey: 'jointKnee', min: 0, max: 140, step: 1 },
   { key: 'ankle', labelKey: 'jointAnkle', min: -45, max: 35, step: 1 },
   { key: 'spine', labelKey: 'jointSpine', min: -20, max: 50, step: 1 },
 ];
@@ -40,6 +44,7 @@ const state = {
   showForceVector: true,
   showAngles: true,
   fineTuneOpen: false,
+  miniViewOverride: null, // null = auto from exercise, or 'top' | 'front'
   prevNorms: null,
   activeStates: {}, // muscleId -> 'lengthening' | 'shortening' | 'isometric'
   idleResetTimer: null,
@@ -178,6 +183,7 @@ function renderStaticText() {
   dom.presetSquat.textContent = t('presetSquat');
   dom.presetHinge.textContent = t('presetHinge');
   dom.presetCurl.textContent = t('presetCurl');
+  dom.presetLateral.textContent = t('presetLateral');
 
   dom.filterAll.textContent = t('allMusclesFilter');
   dom.filterUpper.textContent = t('upperFilter');
@@ -212,6 +218,7 @@ function renderMusclePills() {
         state.selectedExerciseId = exList[0].id;
       }
       state.customPoseOverride = null;
+      state.miniViewOverride = null;
       state.progress = 0.25;
       state.animDir = 1;
       state.dwellTimer = 0;
@@ -245,6 +252,7 @@ function renderExerciseCards() {
     card.addEventListener('click', () => {
       state.selectedExerciseId = ex.id;
       state.customPoseOverride = null;
+      state.miniViewOverride = null;
       state.progress = 0.25;
       state.animDir = 1;
       state.dwellTimer = 0;
@@ -322,20 +330,29 @@ function buildJointSliders(container, targetMode) {
   }
 }
 
-function syncSlidersToPose() {
-  const pose = getActivePose();
-  const prefix = state.mode === 'free' ? 'free' : 'ex';
+function setSliderGroup(prefix, pose) {
   for (const cfg of JOINT_CONFIGS) {
     const input = $(`${prefix}-${cfg.key}`);
     const valEl = $(`${prefix}-${cfg.key}-val`);
-    if (input && valEl) {
-      const v = Math.round(pose[cfg.key] || 0);
-      input.value = String(v);
-      valEl.textContent = `${v}°`;
-    }
+    if (!input || !valEl) continue;
+    const v = Math.round(pose[cfg.key] || 0);
+    // Skip redundant writes so an actively dragged thumb is never fought
+    if (input.value !== String(v)) input.value = String(v);
+    valEl.textContent = `${v}°`;
   }
-  dom.repSlider.value = String(Math.round(state.progress * 100));
-  dom.repPctVal.textContent = `${Math.round(state.progress * 100)}%`;
+}
+
+function getExercisePose() {
+  return state.customPoseOverride || sampleExercisePose(getCurrentExercise(), state.progress);
+}
+
+function syncSlidersToPose() {
+  // Always sync BOTH groups from their true poses (fixes stale values at rep endpoints)
+  setSliderGroup('ex', getExercisePose());
+  setSliderGroup('free', state.freePose);
+  const pct = Math.round(state.progress * 100);
+  if (dom.repSlider.value !== String(pct)) dom.repSlider.value = String(pct);
+  dom.repPctVal.textContent = `${pct}%`;
   dom.btnResetExercise.hidden = !state.customPoseOverride;
   dom.modifiedPill.hidden = !state.customPoseOverride;
 }
@@ -424,6 +441,7 @@ function renderFrame(isContinuousAnim = false) {
     showForceVector: state.showForceVector,
     showAngles: state.showAngles,
     isPeakTension,
+    foreshortenLabel: t('foreshortened'),
     onSelectMuscle: (mId) => {
       if (state.mode === 'free') {
         state.spotlightMuscleId = state.spotlightMuscleId === mId ? null : mId;
@@ -473,23 +491,24 @@ function renderFrame(isContinuousAnim = false) {
     dom.forceLegendBadge.hidden = true;
   }
 
-  // Sync sliders & free mode live list
-  if (state.mode === 'exercise') {
-    dom.repSlider.value = String(Math.round(state.progress * 100));
-    dom.repPctVal.textContent = `${Math.round(state.progress * 100)}%`;
-    if (state.fineTuneOpen && !state.customPoseOverride) {
-      for (const cfg of JOINT_CONFIGS) {
-        const input = $(`ex-${cfg.key}`);
-        const valEl = $(`ex-${cfg.key}-val`);
-        if (input && valEl) {
-          const v = Math.round(pose[cfg.key] || 0);
-          input.value = String(v);
-          valEl.textContent = `${v}°`;
-        }
-      }
-    }
-  } else {
+  // Sync every slider / readout with the pose actually rendered this frame
+  syncSlidersToPose();
+  if (state.mode === 'free') {
     renderFreeMuscleCards(muscleEval);
+  }
+
+  // Top / front mini diagram for horizontal- and frontal-plane movements
+  const autoView = state.mode === 'exercise' ? (exercise && exercise.planeView) || null : 'front';
+  const view = autoView ? state.miniViewOverride || autoView : null;
+  if (view) {
+    const focus = state.mode === 'exercise' ? state.selectedMuscleId : state.spotlightMuscleId;
+    const st = focus && muscleEval[focus] ? muscleEval[focus].state : 'isometric';
+    const { angle } = renderMiniView(dom.miniView, { pose, view, armColor: STATE_COLORS[st].fill });
+    dom.miniViewToggle.textContent = `${t(view === 'top' ? 'miniTop' : 'miniFront')} ${t('miniSwitch')}`;
+    dom.miniViewVal.textContent = `${t(view === 'top' ? 'miniHoriz' : 'miniAbd')} ${angle}°`;
+    dom.miniViewWrap.hidden = false;
+  } else {
+    dom.miniViewWrap.hidden = true;
   }
 }
 
@@ -685,6 +704,13 @@ function bindEvents() {
   dom.presetSquat.addEventListener('click', () => applyFreePreset('squat'));
   dom.presetHinge.addEventListener('click', () => applyFreePreset('hinge'));
   dom.presetCurl.addEventListener('click', () => applyFreePreset('curl'));
+  dom.presetLateral.addEventListener('click', () => applyFreePreset('lateral'));
+  dom.miniViewToggle.addEventListener('click', () => {
+    const ex = state.mode === 'exercise' ? getCurrentExercise() : null;
+    const current = state.miniViewOverride || (ex && ex.planeView) || 'front';
+    state.miniViewOverride = current === 'top' ? 'front' : 'top';
+    renderFrame(false);
+  });
   dom.btnResetFree.addEventListener('click', () => {
     state.spotlightMuscleId = null;
     applyFreePreset('neutral');
@@ -734,7 +760,8 @@ function init() {
     'fineTuneDetails', 'fineTuneSummary', 'exSlidersContainer',
     'teachingSection', 'teachingTitle', 'teachingHeaderBadge', 'teachingExName', 'teachingSummary', 'teachingMeta',
     'freeControls', 'freeHint', 'freeSlidersTitle', 'btnResetFree', 'freeSlidersContainer',
-    'presetNeutral', 'presetOverhead', 'presetSquat', 'presetHinge', 'presetCurl',
+    'presetNeutral', 'presetOverhead', 'presetSquat', 'presetHinge', 'presetCurl', 'presetLateral',
+    'miniViewWrap', 'miniViewToggle', 'miniView', 'miniViewVal',
     'freeMuscleSection', 'liveMusclesTitle', 'liveMusclesHint',
     'filterAll', 'filterUpper', 'filterLower', 'filterCore', 'freeMuscleGrid',
     'disclaimerText', 'infoModal', 'modalTitle', 'modalBody1', 'modalBody2',
