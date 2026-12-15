@@ -445,9 +445,11 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
       layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
     }
     if (prop === 'seated_single_arm_pulldown') {
-      const px = joints.shoulder.x - 26;
+      // Overhead-front high pulley (ahead of head/body, matching overhead-front cable column)
+      const px = joints.shoulder.x + 88;
       const py = pyOr(18);
       joints.pulleyPt = { x: px, y: py };
+      layer.appendChild(el('rect', { x: px + 2, y: 12, width: 8, height: gY - 12, rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5, opacity: 0.72 }));
       layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2.2, 'stroke-dasharray': '4 3', opacity: 0.85 }));
       layer.appendChild(el('circle', { cx: px, cy: py, r: 6.5, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
     }

@@ -15,7 +15,7 @@ function el(tag, attrs = {}) {
   return n;
 }
 
-export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedCables = false, pulleyDistCm = 95 }) {
+export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedCables = false, pulleyDistCm = 95, singleArmOverheadFront = false }) {
   svg.innerHTML = '';
   const F = armFrame(pose);
   const W = 130;
@@ -48,8 +48,9 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedC
     svg.appendChild(el('rect', { x: cx - shoulderHalf, y: cy - 4, width: shoulderHalf * 2, height: 44, rx: 7, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.2 }));
   }
 
-  // Draw both arms (right = near side, left = mirrored)
-  for (const side of [1, -1]) {
+  // Draw arms (single-arm exercises highlight working near-side arm; bilateral draws both mirrored)
+  const sides = singleArmOverheadFront ? [1] : [1, -1];
+  for (const side of sides) {
     const sx = cx + side * shoulderHalf;
     const map = (p) => {
       const r = mapR(p);
@@ -63,6 +64,22 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedC
     svg.appendChild(el('circle', { cx: s.x, cy: s.y, r: 2.8, fill: '#38BDF8' }));
     svg.appendChild(el('circle', { cx: e.x, cy: e.y, r: 2.5, fill: '#F8FAFC' }));
     svg.appendChild(el('circle', { cx: w.x, cy: w.y, r: 3, fill: '#FB923C' }));
+  }
+
+  // Overhead-front single-arm cable pulley (shown consistently in both front and top mini-views)
+  if (singleArmOverheadFront) {
+    const sx = cx + shoulderHalf;
+    const hand3 = { x: F.wrist.x + F.f.x * 6, y: F.wrist.y + F.f.y * 6, z: F.wrist.z + F.f.z * 6 };
+    const r = mapR(hand3);
+    const hx = sx + r.x;
+    const hy = cy + r.y;
+    // Pulley sits overhead (y = +82 cm above shoulder) and in front of body/head (x = +62 cm anterior), aligned slightly inside working shoulder
+    const pulley3 = { x: 62, y: 82, z: -6 };
+    const pr = mapR(pulley3);
+    const px = Math.max(10, Math.min(W - 10, sx + pr.x));
+    const py = Math.max(9, Math.min(W - 10, cy + pr.y));
+    svg.appendChild(el('line', { x1: hx, y1: hy, x2: px, y2: py, stroke: '#38BDF8', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
+    svg.appendChild(el('circle', { cx: px, cy: py, r: 4, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.5 }));
   }
 
   // Crossed cables (top view): each hand pulls toward the OPPOSITE-side front pulley

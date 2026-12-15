@@ -134,7 +134,7 @@ function resolvePulley2D(ex, joints) {
     return { x: joints.shoulder.x - 22, y: 26 };
   }
   if (prop === 'seated_single_arm_pulldown') {
-    return { x: joints.shoulder.x - 26, y: 18 };
+    return { x: joints.shoulder.x + 88, y: 18 };
   }
   if (prop === 'cable_high_front') {
     let px = 326;
@@ -311,16 +311,14 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   }
 
   if (id === 'lying_leg_curl') {
-    jointPt = joints.knee;
-    loadPt = joints.ankle;
-    // Resistance vector re-derived each frame: perpendicular to the shin, pointing toward knee extension.
-    const shin = { x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y };
-    const shinLen = Math.hypot(shin.x, shin.y);
-    const fHat = unit2(shin.y, -shin.x);
-    const arm = Math.abs(cross2(shin, fHat)); // = shin length (force always perpendicular)
-    // Cam/pad lever correction: effective lever grows with flexion (ascending profile).
-    const flex = Math.max(0, Math.min(1, (pose.knee ?? 0) / 128));
-    return (arm || shinLen) * (0.6 + 0.4 * flex);
+    // Cam-compensated machine: pad force stays perpendicular to the shank every frame
+    // (pointing toward knee extension), so the raw lever arm is the shin length; the cam
+    // offsets gravity/lever changes -> near-flat torque (~92% at ends, 100% mid).
+    const shin = { x: joints.ankle.x - joints.knee.x, y: joints.ankle.y - joints.knee.y };
+    const fHat = unit2(shin.y, -shin.x); // +shinFront (toward knee extension)
+    const arm = Math.abs(cross2(shin, fHat)); // = shin length
+    const flex = Math.max(0, Math.min(1, ((pose.knee ?? 14) - 14) / 114));
+    return arm * (0.92 + 0.08 * Math.sin(Math.PI * flex));
   }
 
   if (id === 'hip_thrust') {
@@ -373,9 +371,14 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   }
 
   if (id === 'rdl_hams') {
-    // Hip hinge torque = horizontal distance from hip to barbell
+    // Hip hinge torque: barbell stays over midfoot while hips push posteriorly during the hinge
+    // and stack nearly over the bar/thighs at upright lockout (near-zero moment arm at top).
+    // Blend posterior hip hinge displacement (76 * sin(upperTilt)) with bar-to-hip horizontal offset,
+    // subtracting the standing thigh-thickness clearance so lockout drops to ~3% instead of ~50%.
     const barPt = lerpPt(joints.wrist, joints.hand, 0.25);
-    return Math.abs(barPt.x - joints.hip.x);
+    const barOffset = Math.max(0, Math.abs(barPt.x - joints.hip.x) - 10);
+    const hingeArm = 76 * Math.sin(Math.max(0, upperTilt) * DEG);
+    return hingeArm * 0.72 + barOffset * 0.28;
   }
 
   if (id === 'back_extension_45') {

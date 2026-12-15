@@ -721,7 +721,14 @@ function renderFrame(isContinuousAnim = false) {
     const focus = state.mode === 'exercise' ? state.selectedMuscleId : state.spotlightMuscleId;
     const st = focus && muscleEval[focus] ? muscleEval[focus].state : 'isometric';
     const pulleyDistCm = (isStanceEx && typeof customPulleyH === 'number') ? stancePctToPulleyX3D(customPulleyH) : 95;
-    const { angle } = renderMiniView(dom.miniView, { pose, view, armColor: STATE_COLORS[st].fill, crossedCables: !!(exercise && exercise.crossedCables), pulleyDistCm });
+    const { angle } = renderMiniView(dom.miniView, {
+      pose,
+      view,
+      armColor: STATE_COLORS[st].fill,
+      crossedCables: !!(exercise && exercise.crossedCables),
+      pulleyDistCm,
+      singleArmOverheadFront: !!(exercise && exercise.id === 'single_arm_cable_pulldown'),
+    });
     dom.miniViewToggle.textContent = `${t(view === 'top' ? 'miniTop' : 'miniFront')} ${t('miniSwitch')}`;
     dom.miniViewVal.textContent = `${t(view === 'top' ? 'miniHoriz' : 'miniAbd')} ${angle}°`;
     dom.miniViewWrap.hidden = false;

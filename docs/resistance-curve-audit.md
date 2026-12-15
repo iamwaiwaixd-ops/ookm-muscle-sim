@@ -1,4 +1,4 @@
-# OOKM Muscle Sim - 39 Resistance Curves Audit (2026-12-15, v14)
+# OOKM Muscle Sim - 39 Resistance Curves Audit (2026-12-15, v15)
 
 Computed from actual external moment arm `|(r_load - r_joint) x F_hat|` across 41 ROM samples (0%-100%) in `js/resistanceCurve.js`.
 
@@ -9,7 +9,7 @@ Result: **39 / 39 consistent with resistance_profile**.
 | 1 | `barbell_bench_press` | 槓鈴平胸臥推 | descending | 5% | [0, 0.2] | 100% / 85% / 47% | OK |
 | 2 | `pec_deck` | 蝴蝶機夾胸 | overall | 53% | [0.1, 0.9] | 93% / 100% / 93% | OK |
 | 3 | `cable_fly` | 高滑輪纜繩夾胸 | descending | 0% | [0, 0.38] | 100% / 55% / 11% | OK |
-| 4 | `single_arm_cable_pulldown` | 單臂高位纜繩下拉 | descending | 10% | [0, 0.38] | 98% / 84% / 45% | OK |
+| 4 | `single_arm_cable_pulldown` | 單臂高位纜繩下拉 | overall | 57% | [0.35, 0.85] | 9% / 99% / 73% | OK |
 | 5 | `lat_pulldown` | 高位下拉 | overall | 63% | [0.12, 0.88] | 71% / 99% / 91% | OK |
 | 6 | `straight_arm_pulldown` | 直臂下壓 | descending | 5% | [0, 0.52] | 100% / 75% / 12% | OK |
 | 7 | `bent_over_row` | 俯身槓鈴划船 | ascending | 100% | [0.6, 1] | 37% / 41% / 100% | OK |
@@ -36,9 +36,9 @@ Result: **39 / 39 consistent with resistance_profile**.
 | 28 | `bulgarian_split_squat` | 保加利亞分腿蹲（臀向） | descending | 0% | [0, 0.42] | 100% / 90% / 56% | OK |
 | 29 | `back_extension_45` | 45° 背伸展 | overall | 48% | [0.3, 0.72] | 78% / 100% / 69% | OK |
 | 30 | `hip_thrust` | 槓鈴臀推 | ascending | 95% | [0.55, 1] | 56% / 88% / 100% | OK |
-| 31 | `rdl_hams` | 羅馬尼亞硬舉 | descending | 0% | [0, 0.38] | 100% / 68% / 52% | OK |
+| 31 | `rdl_hams` | 羅馬尼亞硬舉 | descending | 0% | [0, 0.38] | 100% / 59% / 4% | OK |
 | 32 | `nordic_curl` | 北歐腿彎舉 | descending | 0% | [0, 0.45] | 100% / 69% / 7% | OK |
-| 33 | `lying_leg_curl` | 俯臥腿彎舉 | ascending | 100% | [0.55, 1] | 64% / 83% / 100% | OK |
+| 33 | `lying_leg_curl` | 俯臥腿彎舉 | overall | 50% | [0.3, 0.7] | 92% / 100% / 92% | OK |
 | 34 | `standing_calf_raise` | 站姿提踵 | descending | 35% | [0, 0.45] | 91% / 98% / 72% | OK |
 | 35 | `seated_calf_raise` | 坐姿提踵 | descending | 30% | [0, 0.48] | 95% / 98% / 72% | OK |
 | 36 | `leg_press_calf_raise` | 腿推機提踵 | descending | 0% | [0, 0.45] | 100% / 69% / 16% | OK |
