@@ -1,4 +1,4 @@
-# OOKM Muscle Sim - 39 Resistance Curves Audit (2026-12-15, reconciled with Claude audit)
+# OOKM Muscle Sim - 39 Resistance Curves Audit (2026-12-15, reconciled + soft-lockout presses)
 
 Computed from actual external moment arm `|(r_load - r_joint) x F_hat|` across 41 ROM samples (0%-100%) in `js/resistanceCurve.js`, reconciled against `docs/resistance-curve-audit-2026-12-15.md`.
 
@@ -6,7 +6,7 @@ Result: **39 / 39 consistent with resistance_profile**.
 
 | # | id | name | profile | peak % | peakRange | 0% / 50% / 100% | status |
 |---:|---|---|---|---:|---|---|---|
-| 1 | `barbell_bench_press` | 槓鈴平胸臥推 | descending | 5% | [0, 0.2] | 100% / 82% / 42% | OK |
+| 1 | `barbell_bench_press` | 槓鈴平胸臥推 | descending | 5% | [0, 0.2] | 100% / 85% / 47% | OK |
 | 2 | `pec_deck` | 蝴蝶機夾胸 | overall | 53% | [0.1, 0.9] | 93% / 100% / 93% | OK |
 | 3 | `cable_fly` | 高滑輪纜繩夾胸 | descending | 0% | [0, 0.38] | 100% / 55% / 11% | OK |
 | 4 | `single_arm_cable_pulldown` | 單臂高位纜繩下拉 | descending | 3% | [0, 0.38] | 100% / 77% / 38% | OK |
@@ -15,7 +15,7 @@ Result: **39 / 39 consistent with resistance_profile**.
 | 7 | `bent_over_row` | 俯身槓鈴划船 | ascending | 100% | [0.6, 1] | 37% / 41% / 100% | OK |
 | 8 | `seated_row` | 坐姿纜繩划船 | overall | 75% | [0.15, 0.9] | 93% / 99% / 99% | OK |
 | 9 | `face_pull_ub` | 面拉 | ascending | 78% | [0.65, 1] | 11% / 90% / 94% | OK |
-| 10 | `incline_bench_press_fd` | 上斜啞鈴推舉 | descending | 23% | [0, 0.25] | 95% / 89% / 18% | OK |
+| 10 | `incline_bench_press_fd` | 上斜啞鈴推舉 | descending | 28% | [0, 0.25] | 94% / 93% / 35% | OK |
 | 11 | `overhead_press` | 過頭肩推 | descending | 30% | [0.15, 0.58] | 81% / 90% / 14% | OK |
 | 12 | `front_raise` | 啞鈴前平舉 | ascending | 88% | [0.8, 1] | 26% / 86% / 98% | OK |
 | 13 | `cable_lateral_raise` | 纜繩側平舉 | descending | 5% | [0, 0.25] | 100% / 75% / 27% | OK |
