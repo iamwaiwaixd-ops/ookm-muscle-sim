@@ -414,7 +414,7 @@ App 而家有 13 個 pill：chest, lats, upper_back, front_delt, side_delt, rear
 |---|---|---|---|---|---|---|---|
 | 胸 `chest` | 1 | `barbell_bench_press` | 槓鈴平胸臥推 / Barbell Bench Press | `wger-73` | `lengthened` | `descending` | ✅ 完整三元組；硬性規定 |
 | 胸 `chest` | 2 | `pec_deck` | 蝴蝶機夾胸 / Pec Deck | `wger-1904` | `overall` | `overall` | ✅ 硬性規定 |
-| 胸 `chest` | 3 | `cable_fly` | 纜繩夾胸 / Cable Fly | `wger-1689` | `shortened` | `ascending` | ✅ 前側方滑輪令收緊端力臂最大 |
+| 胸 `chest` | 3 | `cable_fly` | 高滑輪纜繩夾胸 / High-to-Low Cable Fly | `wger-1690` | `shortened` | `ascending` | ✅ 高滑輪斜向下拉，雙手於下腹前交叉時力臂最大 |
 | 背闊 `lats` | 4 | `single_arm_cable_pulldown` | 單臂高位纜繩下拉 / Single-Arm Cable Pulldown | `wger-1972` | `lengthened` | `descending` | ✅ 頭頂中線滑輪；取代 `one_arm_row` |
 | 背闊 `lats` | 5 | `lat_pulldown` | 高位下拉 / Lat Pulldown | `wger-1510` | `overall` | `overall` | ✅ 垂直纜繩橫桿力臂平台 |
 | 背闊 `lats` | 6 | `straight_arm_pulldown` | 直臂下壓 / Straight-Arm Pulldown | `wger-1727` | `shortened` | `ascending` | ✅ 肩高遠距滑輪 |
