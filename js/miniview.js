@@ -15,7 +15,7 @@ function el(tag, attrs = {}) {
   return n;
 }
 
-export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A' }) {
+export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedCables = false, pulleyDistCm = 95 }) {
   svg.innerHTML = '';
   const F = armFrame(pose);
   const W = 130;
@@ -63,6 +63,21 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A' }) {
     svg.appendChild(el('circle', { cx: s.x, cy: s.y, r: 2.8, fill: '#38BDF8' }));
     svg.appendChild(el('circle', { cx: e.x, cy: e.y, r: 2.5, fill: '#F8FAFC' }));
     svg.appendChild(el('circle', { cx: w.x, cy: w.y, r: 3, fill: '#FB923C' }));
+  }
+
+  // Crossed cables (top view): each hand pulls toward the OPPOSITE-side front pulley
+  if (crossedCables && view === 'top') {
+    const clampedDist = Math.max(52, Math.min(185, pulleyDistCm));
+    const py = Math.max(8, cy - clampedDist * K * 0.65);
+    for (const side of [1, -1]) {
+      const sx = cx + side * shoulderHalf;
+      const r = mapR({ x: F.wrist.x + F.f.x * 6, y: 0, z: F.wrist.z + F.f.z * 6 });
+      const hx = sx + side * r.x;
+      const hy = cy + r.y;
+      const px = cx - side * shoulderHalf;
+      svg.appendChild(el('line', { x1: hx, y1: hy, x2: px, y2: py, stroke: '#FBBF24', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
+      svg.appendChild(el('circle', { cx: px, cy: py, r: 4, fill: '#334155', stroke: '#94A3B8', 'stroke-width': 1.5 }));
+    }
   }
 
   if (view === 'top') {

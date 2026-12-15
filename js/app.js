@@ -10,7 +10,10 @@ import {
   sampleCurveTorque,
   renderResistanceCurveChart,
   isAdjustableCableExercise,
+  isStanceAdjustableExercise,
   getDefaultPulleyHeight,
+  getDefaultStancePct,
+  stancePctToPulleyX3D,
   pulleyHeightToSvgY,
   classifyLiveCurveProfile,
 } from './resistanceCurve.js';
@@ -28,7 +31,7 @@ const FREE_PRESETS = {
 
 const JOINT_CONFIGS = [
   { key: 'shoulder', labelKey: 'jointShoulder', min: -60, max: 180, step: 1 },
-  { key: 'plane', labelKey: 'jointPlane', min: -40, max: 120, step: 1 },
+  { key: 'plane', labelKey: 'jointPlane', min: -60, max: 120, step: 1 },
   { key: 'rot', labelKey: 'jointRot', min: -90, max: 120, step: 1 },
   { key: 'elbow', labelKey: 'jointElbow', min: 0, max: 150, step: 1 },
   { key: 'hip', labelKey: 'jointHip', min: -30, max: 135, step: 1 },
@@ -575,10 +578,12 @@ function renderFrame(isContinuousAnim = false) {
   }
 
   // Render SVG scene
+  const isStanceEx = !!(state.mode === 'exercise' && exercise && isStanceAdjustableExercise(exercise));
   const customPulleyH = (state.mode === 'exercise' && exercise && isAdjustableCableExercise(exercise))
     ? state.pulleyHeightOverride
     : null;
-  const customPulleyY = typeof customPulleyH === 'number' ? pulleyHeightToSvgY(customPulleyH) : null;
+  const customPulleyY = (!isStanceEx && typeof customPulleyH === 'number') ? pulleyHeightToSvgY(customPulleyH) : null;
+  const customPulleyX = (isStanceEx && typeof customPulleyH === 'number') ? (260 + (customPulleyH / 100) * 90) : null;
 
   renderSkeletonScene(dom.svgStage, {
     pose,
@@ -593,6 +598,7 @@ function renderFrame(isContinuousAnim = false) {
     showAngles: state.showAngles,
     isPeakTension,
     customPulleyY,
+    customPulleyX,
     foreshortenLabel: t('foreshortened'),
     onSelectMuscle: (mId) => {
       if (state.mode === 'free') {
@@ -661,10 +667,17 @@ function renderFrame(isContinuousAnim = false) {
     const adjustable = isAdjustableCableExercise(exercise);
     dom.pulleySliderBlock.hidden = !adjustable;
     if (adjustable) {
-      const defH = getDefaultPulleyHeight(exercise);
+      if (dom.pulleyHeightLabel) dom.pulleyHeightLabel.textContent = isStanceEx ? t('stanceLabel') : t('pulleyHeightLabel');
+      if (dom.btnPulleyLow) dom.btnPulleyLow.textContent = isStanceEx ? t('stanceForward') : t('pulleyLow');
+      if (dom.btnPulleyMid) dom.btnPulleyMid.textContent = isStanceEx ? t('stanceMid') : t('pulleyMid');
+      if (dom.btnPulleyHigh) dom.btnPulleyHigh.textContent = isStanceEx ? t('stanceBack') : t('pulleyHigh');
+      const defH = isStanceEx ? getDefaultStancePct() : getDefaultPulleyHeight(exercise);
       const curH = typeof customPulleyH === 'number' ? customPulleyH : defH;
       dom.pulleySlider.value = String(Math.round(curH));
-      const zoneLabel = curH <= 33 ? t('pulleyLow') : curH >= 67 ? t('pulleyHigh') : t('pulleyMid');
+      const lowLbl = isStanceEx ? t('stanceForward') : t('pulleyLow');
+      const midLbl = isStanceEx ? t('stanceMid') : t('pulleyMid');
+      const highLbl = isStanceEx ? t('stanceBack') : t('pulleyHigh');
+      const zoneLabel = curH <= 33 ? lowLbl : curH >= 67 ? highLbl : midLbl;
       dom.pulleyHeightVal.textContent = typeof customPulleyH === 'number'
         ? `${zoneLabel} (${Math.round(curH)}%)`
         : `${t('pulleyDefault')} · ${zoneLabel}`;
@@ -707,7 +720,8 @@ function renderFrame(isContinuousAnim = false) {
   if (view) {
     const focus = state.mode === 'exercise' ? state.selectedMuscleId : state.spotlightMuscleId;
     const st = focus && muscleEval[focus] ? muscleEval[focus].state : 'isometric';
-    const { angle } = renderMiniView(dom.miniView, { pose, view, armColor: STATE_COLORS[st].fill });
+    const pulleyDistCm = (isStanceEx && typeof customPulleyH === 'number') ? stancePctToPulleyX3D(customPulleyH) : 95;
+    const { angle } = renderMiniView(dom.miniView, { pose, view, armColor: STATE_COLORS[st].fill, crossedCables: !!(exercise && exercise.crossedCables), pulleyDistCm });
     dom.miniViewToggle.textContent = `${t(view === 'top' ? 'miniTop' : 'miniFront')} ${t('miniSwitch')}`;
     dom.miniViewVal.textContent = `${t(view === 'top' ? 'miniHoriz' : 'miniAbd')} ${angle}°`;
     dom.miniViewWrap.hidden = false;
@@ -1005,7 +1019,8 @@ function init() {
     state.mode = 'exercise';
   }
   try {
-    const pParam = new URLSearchParams(window.location.search).get('pulley');
+    const qs = new URLSearchParams(window.location.search);
+    const pParam = qs.get('stance') ?? qs.get('pulley');
     if (pParam !== null && pParam !== '' && Number.isFinite(Number(pParam))) {
       state.pulleyHeightOverride = Math.max(0, Math.min(100, Number(pParam)));
     }

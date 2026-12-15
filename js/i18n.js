@@ -122,6 +122,10 @@ export const STRINGS = {
     pulleyHigh: '高',
     pulleyDefault: '預設',
     pulleyReset: '重設預設',
+    stanceLabel: '前後站位',
+    stanceForward: '企前',
+    stanceMid: '中',
+    stanceBack: '企後',
   },
   en: {
     appTitle: 'OOKM Muscle Sim',
@@ -246,6 +250,10 @@ export const STRINGS = {
     pulleyHigh: 'High',
     pulleyDefault: 'Default',
     pulleyReset: 'Reset',
+    stanceLabel: 'Stance Position',
+    stanceForward: 'Forward',
+    stanceMid: 'Mid',
+    stanceBack: 'Back',
   },
 };
 

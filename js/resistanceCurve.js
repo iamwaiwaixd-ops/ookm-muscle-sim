@@ -31,6 +31,27 @@ export function isAdjustableCableExercise(ex) {
 }
 
 /**
+ * True for cable exercises controlled by front/back stance distance instead of pulley height.
+ */
+export function isStanceAdjustableExercise(ex) {
+  return !!(ex && ex.id === 'cable_rear_delt_fly');
+}
+
+/**
+ * Map stance slider (0 = Forward / close to pulley plane, 50 = Mid, 100 = Back / far)
+ * to 3D world pulley X distance (cm) for crossed-cable rear delt fly.
+ */
+export function stancePctToPulleyX3D(stancePct) {
+  const s = Math.max(0, Math.min(100, Number(stancePct)));
+  if (s <= 50) return 55 + (s / 50) * 40; // 0 -> 55cm (forward), 50 -> 95cm (mid/default)
+  return 95 + ((s - 50) / 50) * 105;      // 50 -> 95cm, 100 -> 200cm (back)
+}
+
+export function getDefaultStancePct() {
+  return 50; // matches default 95 cm (中 / Mid)
+}
+
+/**
  * Map normalized pulley height (0 = floor/low, 50 = mid, 100 = overhead/high) to 2D SVG Y coordinate.
  */
 export function pulleyHeightToSvgY(heightPct) {
@@ -45,7 +66,7 @@ export function getDefaultPulleyHeight(ex) {
   if (!ex) return 50;
   const p = ex.prop;
   if (p === 'cable_high_rear' || p === 'cable_high_fly' || p === 'cable_pushdown' || p === 'cable_crunch_rig') return 98;
-  if (p === 'cable_high_front') {
+  if (p === 'cable_high_front' || p === 'seated_single_arm_pulldown') {
     if (ex.pulley && ex.pulley.mode === 'shoulder_y') return 58;
     if (ex.pulley && typeof ex.pulley.y === 'number') {
       return Math.round(Math.max(0, Math.min(100, ((300 - ex.pulley.y) / 280) * 100)));
@@ -111,6 +132,9 @@ function resolvePulley2D(ex, joints) {
   }
   if (prop === 'cable_high_fly') {
     return { x: joints.shoulder.x - 22, y: 26 };
+  }
+  if (prop === 'seated_single_arm_pulldown') {
+    return { x: joints.shoulder.x - 26, y: 18 };
   }
   if (prop === 'cable_high_front') {
     let px = 326;
@@ -241,8 +265,10 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   }
 
   if (id === 'cable_rear_delt_fly') {
-    // Cross-body front pulley at shoulder height (opposite side of midline: z = -34 cm)
-    const pulleyW = v3(95, hasCustomPulley ? customY3D : 0, -34);
+    // Cross-body front pulley at shoulder height (opposite side of midline: z = -56 cm)
+    // For rear delt fly, the slider controls front/back stance distance (pulley X in cm).
+    const px3d = hasCustomPulley ? stancePctToPulleyX3D(pulleyHeight) : 95;
+    const pulleyW = v3(px3d, 0, -56);
     const fHat = unit3(sub3(pulleyW, handW));
     return len3(cross3(handW, fHat));
   }
@@ -276,11 +302,12 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   let loadPt = joints.hand;
 
   if (id === 'leg_extension') {
-    // Lever arm & shin against gravity/weight-stack cam: horizontal moment arm |ankle.x - knee.x|
-    // Gravity/stack lever on shin, with cam ramp so torque rises with extension (peak at lockout).
-    const horiz = Math.abs(joints.ankle.x - joints.knee.x);
+    // Cam-compensated machine: pad force stays perpendicular to the shin (backward), so the
+    // lever arm is the shin length; the cam offsets the gravity/lever change -> near-flat torque
+    // with a gentle mid-range bump (~92% at ends, 100% mid).
+    const shinLen = Math.hypot(joints.ankle.x - joints.knee.x, joints.ankle.y - joints.knee.y);
     const ext = Math.max(0, Math.min(1, (98 - (pose.knee ?? 98)) / 92));
-    return horiz * (0.55 + 0.45 * ext);
+    return shinLen * (0.92 + 0.08 * Math.sin(Math.PI * ext));
   }
 
   if (id === 'lying_leg_curl') {
