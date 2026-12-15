@@ -668,6 +668,7 @@ export const EXERCISES = [
     resistance_profile: 'overall',
     peakRange: [0.2, 0.75],
     anchor: 'ground',
+    lockFeetX: 165,
     prop: 'cable_mid_front',
     forceType: 'cable',
     crossedCables: true,

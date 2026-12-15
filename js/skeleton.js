@@ -174,9 +174,13 @@ export function solveKinematics(pose, anchor = 'ground', opts = {}) {
 
   if (anchor === 'ground') {
     ty = GROUND_Y - lowestFootY;
-    const minX = Math.min(...allPts.map((p) => p.x));
-    const maxX = Math.max(...allPts.map((p) => p.x));
-    tx = 180 - (minX + maxX) * 0.5;
+    if (typeof opts.lockFeetX === 'number') {
+      tx = opts.lockFeetX - ankle.x;
+    } else {
+      const minX = Math.min(...allPts.map((p) => p.x));
+      const maxX = Math.max(...allPts.map((p) => p.x));
+      tx = 180 - (minX + maxX) * 0.5;
+    }
   } else if (feetOnGround) {
     ty = GROUND_Y - lowestFootY;
     if (anchor === 'bench_supine') {
@@ -218,15 +222,17 @@ export function solveKinematics(pose, anchor = 'ground', opts = {}) {
     ty = 52 - wrist.y;
   }
 
-  // Gentle auto-fit safety clamp so nothing ever escapes the 360x360 frame
+  // Gentle auto-fit safety clamp so nothing ever escapes the 360x360 frame (skipped when feet X is explicitly locked)
   const shiftedPts = allPts.map((p) => ({ x: p.x + tx, y: p.y + ty }));
   const sMinX = Math.min(...shiftedPts.map((p) => p.x));
   const sMaxX = Math.max(...shiftedPts.map((p) => p.x));
   const sMinY = Math.min(...shiftedPts.map((p) => p.y));
   const sMaxY = Math.max(...shiftedPts.map((p) => p.y));
 
-  if (sMinX < 28) tx += 28 - sMinX;
-  else if (sMaxX > 332) tx -= sMaxX - 332;
+  if (typeof opts.lockFeetX !== 'number') {
+    if (sMinX < 28) tx += 28 - sMinX;
+    else if (sMaxX > 332) tx -= sMaxX - 332;
+  }
 
   const groundLocked = anchor === 'ground' || anchor === 'ground_step' || feetOnGround || anchor === 'kneeling';
   if (!groundLocked) {
@@ -919,7 +925,10 @@ export function renderSkeletonScene(svgEl, options) {
   } = options;
 
   const anchor = mode === 'exercise' && exercise ? exercise.anchor : 'ground';
-  const { joints, landmarks } = solveKinematics(pose, anchor, { feetFree: !!(exercise && exercise.feetFree) });
+  const { joints, landmarks } = solveKinematics(pose, anchor, {
+    feetFree: !!(exercise && exercise.feetFree),
+    lockFeetX: exercise && typeof exercise.lockFeetX === 'number' ? exercise.lockFeetX : undefined,
+  });
 
   svgEl.innerHTML = '';
 
