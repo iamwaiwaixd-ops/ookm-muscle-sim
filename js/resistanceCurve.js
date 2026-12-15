@@ -250,7 +250,7 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   const handW = trunkToWorld3D(handTrunk3, upperTilt);
   const elbowW = trunkToWorld3D(F3.elbow, upperTilt);
 
-  if (id === 'barbell_bench_press' || id === 'incline_bench_press_fd') {
+  if (id === 'barbell_bench_press' || id === 'incline_chest_press' || id === 'incline_bench_press_fd') {
     // Gravity along world (0, -1, 0): 3D horizontal moment arm from shoulder to load
     // For barbell/DB press, shoulder torque is proportional to horizontal distance of elbow/hand from shoulder.
     const loadW = v3((elbowW.x + handW.x) * 0.5, (elbowW.y + handW.y) * 0.5, (elbowW.z + handW.z) * 0.5);

@@ -308,15 +308,10 @@ function renderMusclePills() {
 }
 
 function getVisibleExercisesForCurrentMuscle() {
-  if (state.selectedMuscleId !== 'chest') {
-    return getExercisesByMuscle(state.selectedMuscleId);
-  }
-  const chestList = [
-    ...getExercisesByMuscle('chest'),
-    ...EXERCISES.filter((e) => e.chest_region === 'upper' && e.muscleId !== 'chest'),
-  ];
-  if (state.chestRegionFilter === 'all') return chestList;
-  return chestList.filter((e) => e.chest_region === state.chestRegionFilter);
+  const list = getExercisesByMuscle(state.selectedMuscleId);
+  if (state.selectedMuscleId !== 'chest') return list;
+  if (state.chestRegionFilter === 'all') return list;
+  return list.filter((e) => e.chest_region === state.chestRegionFilter);
 }
 
 function renderExerciseCards() {
@@ -728,6 +723,7 @@ function renderFrame(isContinuousAnim = false) {
       crossedCables: !!(exercise && exercise.crossedCables),
       pulleyDistCm,
       singleArmOverheadFront: !!(exercise && exercise.id === 'single_arm_cable_pulldown'),
+      worldAligned: !!(exercise && exercise.anchor === 'bench_incline'),
     });
     dom.miniViewToggle.textContent = `${t(view === 'top' ? 'miniTop' : 'miniFront')} ${t('miniSwitch')}`;
     dom.miniViewVal.textContent = `${t(view === 'top' ? 'miniHoriz' : 'miniAbd')} ${angle}°`;

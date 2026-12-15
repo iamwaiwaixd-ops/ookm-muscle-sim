@@ -13,6 +13,11 @@
  */
 
 const SHARED_KEYFRAMES = {
+  incline_press: [
+    { t: 0, bodyTilt: -32, spine: 0, neck: 4, shoulder: 52, plane: 72, rot: 43, elbow: 112, hip: 60, knee: 88, ankle: 0 },
+    { t: 0.5, bodyTilt: -32, spine: 0, neck: 4, shoulder: 95, plane: 46, rot: 40, elbow: 70, hip: 60, knee: 88, ankle: 0 },
+    { t: 1, bodyTilt: -32, spine: 0, neck: 4, shoulder: 138, plane: 22, rot: 36, elbow: 22, hip: 60, knee: 88, ankle: 0 },
+  ],
   face_pull: [
     { t: 0, bodyTilt: -4, spine: 0, neck: 0, shoulder: 90, plane: 4, rot: 80, elbow: 6, hip: 4, knee: 10, ankle: 2, scapRetract: -0.85 },
     { t: 0.5, bodyTilt: -5, spine: 0, neck: 0, shoulder: 89, plane: 50, rot: 45, elbow: 68, hip: 3, knee: 10, ankle: 2, scapRetract: 0.1 },
@@ -42,8 +47,43 @@ export const LEGACY_ID_MAP = {
 
 export const EXERCISES = [
   // =========================================================================
-  // 1. CHEST 胸 (lengthened+descending | overall+overall | shortened+ascending)
+  // 1. CHEST 胸 (upper / mid / lower; lengthened+descending | overall+overall)
   // =========================================================================
+  {
+    id: 'incline_chest_press',
+    muscleId: 'chest',
+    chest_region: 'upper',
+    wger_id: 'wger-537',
+    synergists: ['front_delt', 'triceps'],
+    position: 'lengthened',
+    tension_position: 'lengthened',
+    resistance_profile: 'descending',
+    peakRange: [0.0, 0.25],
+    anchor: 'bench_incline',
+    prop: 'incline_bench_db',
+    forceType: 'gravity',
+    forceAngleDeg: 90,
+    planeView: 'front',
+    startAt: 1,
+    name: { zh: '上斜啞鈴臥推（上胸）', en: 'Incline Chest Press' },
+    keyframes: SHARED_KEYFRAMES.incline_press,
+    notes: {
+      zh: {
+        summary: '陡斜凳（約 58° 軀幹仰角）令鎖骨束（上胸）與前三角對齊垂直推舉平面；啞鈴全程逆重力垂直向上推（而非向身體前方平推），底部離上胸時肩水平力臂最大，屬拉長位＋下降型。',
+        peak: '底部拉長段（0–25%），垂直上推至肩正上方、手肘微曲約 22° 軟鎖定保留張力。',
+        longest: '啞鈴下放至上胸／鎖骨兩側、前臂保持垂直地面、手肘位於手腕正下方時。',
+        shortest: '啞鈴垂直向上推至肩關節正上方、手肘微曲約 22° 軟鎖定時。',
+        cue: '頭背貼穩陡斜椅背，前臂全程對齊重力垂直線向上推，勿向前漂移或鎖死手肘。',
+      },
+      en: {
+        summary: 'A steep ~58° incline aligns the clavicular (upper) chest with a vertical press path; the arms press straight up against gravity (not forward), peaking in horizontal moment arm at the stretched bottom — lengthened + descending.',
+        peak: 'Bottom stretched range (0–25%); press vertically over the shoulders and stop at a ~22° soft elbow bend.',
+        longest: 'Dumbbells lowered beside the upper chest/clavicle with vertical forearms (elbows stacked under wrists).',
+        shortest: 'Dumbbells pressed straight up over the shoulders (~22° soft elbow lockout).',
+        cue: 'Keep head and upper back against the steep pad, stack elbows under wrists, and press straight up against gravity.',
+      },
+    },
+  },
   {
     id: 'barbell_bench_press',
     muscleId: 'chest',
@@ -394,7 +434,6 @@ export const EXERCISES = [
   {
     id: 'incline_bench_press_fd',
     muscleId: 'front_delt',
-    chest_region: 'upper',
     wger_id: 'wger-537',
     synergists: ['chest', 'triceps'],
     position: 'lengthened',
@@ -405,27 +444,24 @@ export const EXERCISES = [
     prop: 'incline_bench_db',
     forceType: 'gravity',
     forceAngleDeg: 90,
+    planeView: 'front',
     startAt: 1,
-    name: { zh: '上斜啞鈴推舉', en: 'Incline DB Press' },
-    keyframes: [
-      { t: 0, bodyTilt: -60, spine: 0, neck: 0, shoulder: 72, plane: 88, rot: 60, elbow: 92, hip: 34, knee: 88, ankle: 0 },
-      { t: 0.5, bodyTilt: -60, spine: 0, neck: 0, shoulder: 92, plane: 55, rot: 74, elbow: 56, hip: 34, knee: 88, ankle: 0 },
-      { t: 1, bodyTilt: -60, spine: 0, neck: 0, shoulder: 112, plane: 18, rot: 88, elbow: 22, hip: 34, knee: 88, ankle: 0 },
-    ],
+    name: { zh: '上斜啞鈴推舉（前三角）', en: 'Incline DB Press (Front Delt)' },
+    keyframes: SHARED_KEYFRAMES.incline_press,
     notes: {
       zh: {
-        summary: '上斜 45° 仰臥令底部肩屈角度更小、前三角與上胸充分拉長，同時重力力臂於底段最大，屬拉長位＋下降型。',
-        peak: '底部段（0–25%），推至頂端鎖定前微曲手肘保留張力。',
-        longest: '啞鈴下放至肩線旁、手肘低於軀幹時。',
-        shortest: '雙臂推至鎖定前微曲（手肘約 22°）、維持上胸與前三角張力時。',
-        cue: '手肘微內收約 30–45°，控制下放至深位再推至鎖定前微曲停頓，避免手肘完全鎖死。',
+        summary: '陡斜凳（約 58° 軀幹仰角）令前三角與上胸處於垂直推舉軌道；手臂跟隨阻力方向垂直向上推（而非向前推），底部前臂垂直、肩水平力臂最大，推至肩正上方軟鎖定，屬拉長位＋下降型。',
+        peak: '底部拉長段（0–25%），隨啞鈴垂直推至肩正上方力臂遞減。',
+        longest: '啞鈴下放至上胸／前肩兩側、手肘位於手腕正下方、前臂垂直時。',
+        shortest: '雙臂垂直上推至肩正上方、手肘微曲約 22° 軟鎖定時。',
+        cue: '保持頭背貼凳與前臂垂直地面，順重力反方向直上直落，頂部微曲手肘保留前三角張力。',
       },
       en: {
-        summary: 'A ~45° incline stretches the anterior deltoid and upper chest at the bottom where the gravitational moment arm is largest — lengthened + descending.',
-        peak: 'Bottom range (0–25%); stop just short of lockout to keep tension on upper chest and front delts.',
-        longest: 'Dumbbells lowered beside the upper chest/shoulders.',
-        shortest: 'Arms pressed just shy of lockout (~22° soft elbow bend) maintaining continuous tension.',
-        cue: 'Keep elbows ~30–45° from the torso and stop just before full elbow lockout to maintain tension.',
+        summary: 'A steep ~58° incline places the anterior deltoid and upper chest under a vertical press path; arms press straight up opposing gravity (not forward), with largest moment arm at the bottom — lengthened + descending.',
+        peak: 'Bottom range (0–25%); torque tapers as the hands press vertically over the shoulders.',
+        longest: 'Dumbbells lowered beside the upper chest/shoulders with vertical forearms.',
+        shortest: 'Arms pressed straight up over the shoulders (~22° soft elbow bend) keeping continuous tension.',
+        cue: 'Stack wrists over elbows and press vertically upward against gravity without drifting forward.',
       },
     },
   },

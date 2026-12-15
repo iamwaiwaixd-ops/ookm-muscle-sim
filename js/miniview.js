@@ -6,8 +6,16 @@
  */
 import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js';
 
+const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const K = 0.6; // px per cm
+
+function trunkToWorld(p, tiltDeg) {
+  const r = tiltDeg * DEG;
+  const s = Math.sin(r);
+  const c = Math.cos(r);
+  return { x: p.x * c + p.y * s, y: -p.x * s + p.y * c, z: p.z };
+}
 
 function el(tag, attrs = {}) {
   const n = document.createElementNS(SVG_NS, tag);
@@ -15,9 +23,12 @@ function el(tag, attrs = {}) {
   return n;
 }
 
-export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedCables = false, pulleyDistCm = 95, singleArmOverheadFront = false }) {
+export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedCables = false, pulleyDistCm = 95, singleArmOverheadFront = false, worldAligned = false }) {
   svg.innerHTML = '';
   const F = armFrame(pose);
+  const tiltDeg = worldAligned ? ((pose.bodyTilt || 0) + (pose.spine || 0)) : 0;
+  const elbowP = tiltDeg ? trunkToWorld(F.elbow, tiltDeg) : F.elbow;
+  const wristP = tiltDeg ? trunkToWorld(F.wrist, tiltDeg) : F.wrist;
   const W = 130;
   const cx = W / 2;
   const shoulderHalf = 17;
@@ -39,13 +50,19 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedC
     svg.appendChild(el('circle', { cx, cy: cy + 1, r: 7, fill: '#0F172A', stroke: '#CBD5E1', 'stroke-width': 1.2 }));
     svg.appendChild(el('polygon', { points: `${cx - 3},${cy - 5} ${cx + 3},${cy - 5} ${cx},${cy - 10}`, fill: '#38BDF8' }));
   } else {
-    cy = 46;
+    cy = worldAligned ? 64 : 46;
     // z (lateral) -> right, y (up) -> up
     mapR = (p) => ({ x: p.z * K, y: -p.y * K });
     svg.appendChild(el('line', { x1: 8, y1: cy, x2: W - 8, y2: cy, stroke: 'rgba(148,163,184,0.30)', 'stroke-dasharray': '3 3' }));
-    // head + trunk (frontal)
-    svg.appendChild(el('circle', { cx, cy: cy - 15, r: 8, fill: '#0F172A', stroke: '#CBD5E1', 'stroke-width': 1.2 }));
-    svg.appendChild(el('rect', { x: cx - shoulderHalf, y: cy - 4, width: shoulderHalf * 2, height: 44, rx: 7, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.2 }));
+    // head + trunk (frontal; foreshortened when reclined on incline bench)
+    const cosT = Math.max(0.45, Math.cos(Math.abs(tiltDeg) * DEG));
+    const trunkH = Math.round(44 * cosT);
+    const headDy = Math.round(15 * cosT);
+    if (worldAligned) {
+      svg.appendChild(el('rect', { x: cx - shoulderHalf - 3, y: cy - headDy - 8, width: (shoulderHalf + 3) * 2, height: trunkH + headDy + 8, rx: 6, fill: '#0F172A', stroke: '#334155', 'stroke-width': 1.2 }));
+    }
+    svg.appendChild(el('circle', { cx, cy: cy - headDy, r: 8, fill: '#0F172A', stroke: '#CBD5E1', 'stroke-width': 1.2 }));
+    svg.appendChild(el('rect', { x: cx - shoulderHalf, y: cy - 4, width: shoulderHalf * 2, height: trunkH, rx: 7, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.2 }));
   }
 
   // Draw arms (single-arm exercises highlight working near-side arm; bilateral draws both mirrored)
@@ -57,8 +74,8 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedC
       return { x: sx + side * r.x, y: cy + r.y };
     };
     const s = { x: sx, y: cy };
-    const e = map(F.elbow);
-    const w = map(F.wrist);
+    const e = map(elbowP);
+    const w = map(wristP);
     svg.appendChild(el('line', { x1: s.x, y1: s.y, x2: e.x, y2: e.y, stroke: armColor, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.9 }));
     svg.appendChild(el('line', { x1: e.x, y1: e.y, x2: w.x, y2: w.y, stroke: '#CBD5E1', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
     svg.appendChild(el('circle', { cx: s.x, cy: s.y, r: 2.8, fill: '#38BDF8' }));
