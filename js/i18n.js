@@ -107,6 +107,11 @@ export const STRINGS = {
     spotlightActive: '聚焦中（再點取消）',
     synergistLabel: '輔助肌群',
     targetLabel: '目標肌群',
+    curveTitle: '阻力曲線（扭矩 vs 行程）',
+    curveTorqueNow: '扭矩',
+    curvePeakPrefix: '峰值 ',
+    curveXStart: '0% 拉長位',
+    curveXEnd: '100% 縮短位',
   },
   en: {
     appTitle: 'OOKM Muscle Sim',
@@ -216,6 +221,11 @@ export const STRINGS = {
     spotlightActive: 'Spotlighted (tap to clear)',
     synergistLabel: 'Synergist',
     targetLabel: 'Target Muscle',
+    curveTitle: 'Resistance Curve (Torque vs ROM)',
+    curveTorqueNow: 'Torque',
+    curvePeakPrefix: 'Peak ',
+    curveXStart: '0% Lengthened',
+    curveXEnd: '100% Shortened',
   },
 };
 

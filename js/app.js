@@ -5,6 +5,7 @@ import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExe
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
 import { renderSkeletonScene, STATE_COLORS } from './skeleton.js';
 import { renderMiniView } from './miniview.js';
+import { computeResistanceCurve, sampleCurveTorque, renderResistanceCurveChart } from './resistanceCurve.js';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
 
@@ -212,6 +213,7 @@ function renderStaticText() {
   dom.repMidLabel.textContent = t('midPoint');
   dom.repRightLabel.textContent = t('shortestPoint');
   dom.rangeVsAbsHint.textContent = t('rangeVsAbsHint');
+  if (dom.rcTitle) dom.rcTitle.textContent = t('curveTitle');
   dom.btnJumpLongest.textContent = t('jumpLongest');
   dom.btnJumpMid.textContent = t('jumpMid');
   dom.btnJumpShortest.textContent = t('jumpShortest');
@@ -577,6 +579,19 @@ function renderFrame(isContinuousAnim = false) {
 
   // Sync every slider / readout with the pose actually rendered this frame
   syncSlidersToPose();
+  if (state.mode === 'exercise' && exercise && dom.resistanceCurveSvg) {
+    const curve = computeResistanceCurve(exercise);
+    const curTorque = Math.round(sampleCurveTorque(curve, state.progress));
+    if (dom.rcLiveVal) {
+      dom.rcLiveVal.textContent = `${t('curveTorqueNow')} ${curTorque}% · ${t('curvePeakPrefix')}${curve.peakPct}%`;
+    }
+    renderResistanceCurveChart(dom.resistanceCurveSvg, exercise, state.progress, {
+      peakPrefix: t('curvePeakPrefix'),
+      xStart: t('curveXStart'),
+      xMid: '50%',
+      xEnd: t('curveXEnd'),
+    });
+  }
   if (state.mode === 'free') {
     renderFreeMuscleCards(muscleEval);
   }
@@ -842,6 +857,7 @@ function init() {
     'legendLengthening', 'legendShortening', 'legendIsometric',
     'exerciseControls', 'btnPlay', 'btnSpeed', 'repProgressLabel', 'repPctVal', 'repSlider',
     'peakRangeBar', 'repLeftLabel', 'repMidLabel', 'repRightLabel', 'rangeVsAbsHint',
+    'resistanceCurveBlock', 'rcTitle', 'rcLiveVal', 'resistanceCurveSvg',
     'btnJumpLongest', 'btnJumpMid', 'btnJumpShortest', 'btnResetExercise', 'modifiedPill',
     'fineTuneDetails', 'fineTuneSummary', 'exSlidersContainer',
     'teachingSection', 'teachingTitle', 'teachingHeaderBadges', 'teachingExName', 'btnTrainingLog', 'teachingSummary', 'torqueNoteBanner', 'teachingMeta',

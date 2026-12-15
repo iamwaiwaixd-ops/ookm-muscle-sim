@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>OOKM Muscle Sim — 39 條阻力曲線審核表</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #070d19;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .sub { margin: 0 0 14px; font-size: 13px; color: #94a3b8; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .card.mismatch {
+      border-color: #ef4444;
+    }
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .meta {
+      font-family: monospace;
+      font-size: 10.5px;
+      color: #38bdf8;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .badge-ok { color: #34d399; }
+    .badge-warn { color: #f87171; }
+    svg { display: block; width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <h1>OOKM Muscle Sim — 39 條物理力臂阻力曲線審核表（Torque vs ROM）</h1>
+  <p class="sub" id="summary"></p>
+  <div class="grid" id="grid"></div>
+  <pre id="auditData" style="display:none"></pre>
+
+  <script type="module">
+    import { EXERCISES } from '../js/exercises.js';
+    import { MUSCLE_MAP } from '../js/muscles.js';
+    import { computeResistanceCurve, renderResistanceCurveChart } from '../js/resistanceCurve.js';
+
+    const grid = document.getElementById('grid');
+    const summary = document.getElementById('summary');
+    const auditRows = [];
+    let okCount = 0;
+
+    EXERCISES.forEach((ex, i) => {
+      const curve = computeResistanceCurve(ex);
+      const t0 = Math.round(curve.points[0].torque);
+      const t50 = Math.round(curve.points[20].torque);
+      const t100 = Math.round(curve.points[40].torque);
+      const rp = ex.resistance_profile;
+
+      let ok = false;
+      if (rp === 'descending') {
+        ok = curve.peakPct <= 35 && t0 >= t100;
+      } else if (rp === 'ascending') {
+        ok = curve.peakPct >= 65 && t100 >= t0;
+      } else if (rp === 'overall') {
+        ok = (curve.peakPct >= 25 && curve.peakPct <= 80) || curve.minPct >= 65;
+      }
+      if (ok) okCount++;
+
+      auditRows.push({
+        num: i + 1,
+        id: ex.id,
+        name: ex.name.zh,
+        muscle: MUSCLE_MAP[ex.muscleId]?.name.zh || ex.muscleId,
+        profile: rp,
+        tension: ex.tension_position,
+        peakPct: curve.peakPct,
+        t0, t50, t100,
+        minPct: curve.minPct,
+        peakRange: ex.peakRange,
+        ok,
+      });
+
+      const card = document.createElement('div');
+      card.className = `card${ok ? '' : ' mismatch'}`;
+      card.innerHTML = `
+        <div class="head">
+          <span>#${i + 1} [${MUSCLE_MAP[ex.muscleId]?.name.zh}] ${ex.name.zh}</span>
+          <span class="${ok ? 'badge-ok' : 'badge-warn'}">${ok ? 'OK' : 'CHECK'}</span>
+        </div>
+        <div class="meta">
+          <span>${ex.id} (${rp})</span>
+          <span>peak=${curve.peakPct}% | 0/50/100=${t0}/${t50}/${t100}</span>
+        </div>
+      `;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      renderResistanceCurveChart(svg, ex, curve.peakT, {
+        peakPrefix: '峰值 ',
+        xStart: '0% 拉長',
+        xMid: '50%',
+        xEnd: '100% 縮短',
+      });
+      card.appendChild(svg);
+      grid.appendChild(card);
+    });
+
+    summary.textContent = `39 條曲線（實際力臂計算）：${okCount}/39 與 resistance_profile 一致`;
+    document.getElementById('auditData').textContent = JSON.stringify(auditRows);
+  </script>
+</body>
+</html>

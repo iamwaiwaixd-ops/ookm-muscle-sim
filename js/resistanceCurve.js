@@ -1,0 +1,542 @@
+/**
+ * Physics-based Resistance Curve (Relative Joint Torque vs ROM) calculator & SVG renderer.
+ *
+ * Computes actual external moment arm at each ROM step t in [0, 1]:
+ *   torque(t) ∝ | (r_load - r_joint) × F_hat |
+ * where F_hat is the unit resistance vector from gravity, cable pulley geometry,
+ * or rotary machine cam, evaluated in the true biomechanical plane (3D for transverse/
+ * horizontal lifts, frontal plane for lateral raises, 2D sagittal plane otherwise).
+ */
+
+import { sampleExercisePose } from './exercises.js';
+import { solveKinematics } from './skeleton.js';
+import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js';
+
+const DEG = Math.PI / 180;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const GROUND_Y = 312;
+
+function lerpPt(a, b, t) {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+}
+
+function cross2(a, b) {
+  return a.x * b.y - a.y * b.x;
+}
+
+function unit2(dx, dy) {
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return { x: 0, y: 1 };
+  return { x: dx / len, y: dy / len };
+}
+
+function unit3(v) {
+  const len = len3(v);
+  if (len < 1e-6) return v3(0, -1, 0);
+  return v3(v.x / len, v.y / len, v.z / len);
+}
+
+/**
+ * Resolve pulley position in 2D SVG coordinates matching skeleton.js exactly.
+ */
+function resolvePulley2D(ex, joints) {
+  const prop = ex.prop;
+  if (prop === 'seated_cable_row') {
+    return { x: 332, y: joints.hip.y - 24 };
+  }
+  if (prop === 'cable_high_rear') {
+    return { x: Math.max(24, joints.shoulder.x - 58), y: 26 };
+  }
+  if (prop === 'cable_rear' || prop === 'cable_front_side') {
+    return {
+      x: prop === 'cable_front_side' ? joints.shoulder.x + 62 : joints.shoulder.x - 46,
+      y: joints.shoulder.y - 2,
+    };
+  }
+  if (prop === 'cable_high_fly') {
+    return { x: joints.shoulder.x - 22, y: 26 };
+  }
+  if (prop === 'cable_high_front') {
+    let px = 326;
+    let py = 34;
+    if (ex.pulley) {
+      px = ex.pulley.mode === 'overhead_mid' ? joints.shoulder.x - 8 : (ex.pulley.x ?? px);
+      py = ex.pulley.mode === 'shoulder_y' ? joints.shoulder.y : (ex.pulley.y ?? py);
+    }
+    return { x: px, y: py };
+  }
+  if (prop === 'cable_pushdown') {
+    return { x: joints.shoulder.x + 40, y: 26 };
+  }
+  if (prop === 'cable_mid_front') {
+    return { x: 336, y: joints.shoulder.y - 4 };
+  }
+  if (prop === 'cable_low_hip') {
+    return { x: Math.min(342, joints.ankle.x + 92), y: joints.hip.y };
+  }
+  if (prop === 'cable_low_behind') {
+    return { x: Math.max(18, joints.hip.x - 86), y: GROUND_Y - 12 };
+  }
+  if (prop === 'cable_crunch_rig') {
+    return { x: joints.hip.x + 8, y: 22 };
+  }
+  if (prop === 'prone_curl_bench') {
+    return { x: joints.shoulder.x - 10, y: GROUND_Y - 12 };
+  }
+  return null;
+}
+
+/**
+ * Convert a 3D point in trunk frame (x=anterior, y=up, z=lateral) to world frame
+ * (X=forward/right, Y=up, Z=lateral) using upperTilt (deg forward from vertical).
+ */
+function trunkToWorld3D(p, upperTiltDeg) {
+  const rad = upperTiltDeg * DEG;
+  const s = Math.sin(rad);
+  const c = Math.cos(rad);
+  // trunk +x (anterior) -> world (+cos, -sin, 0)
+  // trunk +y (up)       -> world (+sin, +cos, 0)
+  // trunk +z (lateral)  -> world (0, 0, +1)
+  return v3(
+    p.x * c + p.y * s,
+    -p.x * s + p.y * c,
+    p.z
+  );
+}
+
+/**
+ * Compute raw external moment arm (cm or SVG units, proportional to joint torque)
+ * at a given exercise pose.
+ */
+export function computeRawMomentArm(ex, pose) {
+  const id = ex.id;
+
+  // 1. Cam-driven rotary machine: Pec Deck (constant cam radius with gentle end-range mechanical taper)
+  if (id === 'pec_deck') {
+    const plane = pose.plane ?? 45;
+    // Cam maintains ~92-100% torque across the horizontal adduction arc
+    const centered = (plane - 43) / 55;
+    return 30 * (1 - 0.08 * centered * centered);
+  }
+
+  // 2. Frontal-plane lateral raises (exact geometry matching renderFrontalSkeletonScene)
+  if (ex.mainView === 'front') {
+    const leanDeg = ex.leanDeg || 0;
+    const leanRad = leanDeg * DEG;
+    const up = { x: Math.sin(leanRad), y: -Math.cos(leanRad) };
+    const right = { x: Math.cos(leanRad), y: Math.sin(leanRad) };
+
+    const baseX = ex.prop === 'cable_low_hip' ? 198 : ex.prop === 'rack_lean_db' ? 168 : 180;
+    const hipMid = { x: baseX + Math.sin(leanRad) * 28, y: GROUND_Y - 118 };
+    const shoulderMid = { x: hipMid.x + up.x * 74, y: hipMid.y + up.y * 74 };
+    const shR = { x: shoulderMid.x + right.x * 25, y: shoulderMid.y + right.y * 25 };
+
+    const abdDeg = pose.shoulder || 0;
+    const elbowDeg = pose.elbow || 14;
+    const aRad = abdDeg * DEG;
+    const dUpper = {
+      x: -up.x * Math.cos(aRad) + right.x * Math.sin(aRad),
+      y: -up.y * Math.cos(aRad) + right.y * Math.sin(aRad),
+    };
+    const elPt = { x: shR.x + dUpper.x * 48, y: shR.y + dUpper.y * 48 };
+    const fRad = (abdDeg + elbowDeg * 0.35) * DEG;
+    const dFore = {
+      x: -up.x * Math.cos(fRad) + right.x * Math.sin(fRad),
+      y: -up.y * Math.cos(fRad) + right.y * Math.sin(fRad),
+    };
+    const haPt = { x: elPt.x + dFore.x * 51, y: elPt.y + dFore.y * 51 };
+
+    const r = { x: haPt.x - shR.x, y: haPt.y - shR.y };
+    if (ex.prop === 'cable_low_hip') {
+      const pulley = { x: 56, y: hipMid.y + 8 };
+      const fHat = unit2(pulley.x - haPt.x, pulley.y - haPt.y);
+      return Math.abs(cross2(r, fHat));
+    }
+    // Gravity vertically downward (0, +1) -> moment arm = |r.x|
+    return Math.abs(r.x);
+  }
+
+  // 3. 3D Transverse / Multi-planar Shoulder Exercises (true 3D r × F_hat)
+  const upperTilt = (pose.bodyTilt || 0) + (pose.spine || 0);
+  const F3 = armFrame(pose);
+  const handTrunk3 = v3(
+    F3.wrist.x + F3.f.x * 6,
+    F3.wrist.y + F3.f.y * 6,
+    F3.wrist.z + F3.f.z * 6
+  );
+  const handW = trunkToWorld3D(handTrunk3, upperTilt);
+  const elbowW = trunkToWorld3D(F3.elbow, upperTilt);
+
+  if (id === 'barbell_bench_press' || id === 'incline_bench_press_fd') {
+    // Gravity along world (0, -1, 0): 3D horizontal moment arm from shoulder to load
+    // For barbell/DB press, shoulder horizontal-adduction torque is proportional to
+    // the perpendicular distance of the elbow/hand from the vertical line through the shoulder.
+    const loadW = id === 'barbell_bench_press'
+      ? v3((elbowW.x + handW.x) * 0.5, (elbowW.y + handW.y) * 0.5, (elbowW.z + handW.z) * 0.5)
+      : handW;
+    return Math.hypot(loadW.x, loadW.z);
+  }
+
+  if (id === 'cable_fly') {
+    // High rear-lateral pulley in world cm relative to shoulder
+    const pulleyW = v3(-48, 52, 26);
+    const fHat = unit3(sub3(pulleyW, handW));
+    return len3(cross3(handW, fHat));
+  }
+
+  if (id === 'cable_rear_delt_fly') {
+    // Cross-body front pulley at shoulder height (opposite side of midline: z = -34 cm)
+    const pulleyW = v3(95, 0, -34);
+    const fHat = unit3(sub3(pulleyW, handW));
+    return len3(cross3(handW, fHat));
+  }
+
+  if (id === 'face_pull_ub' || id === 'face_pull_rd') {
+    // Front midline pulley at shoulder height (x = +110, y = 4, z = 0)
+    const pulleyW = v3(110, 4, 0);
+    const fHat = unit3(sub3(pulleyW, elbowW));
+    // Horizontal abduction moment arm of humerus about shoulder (peaks at full flare)
+    return len3(cross3(elbowW, fHat));
+  }
+
+  if (id === 'reverse_fly') {
+    // Bent-over reverse fly against gravity (0, -1, 0) -> horizontal moment arm sqrt(x^2 + z^2)
+    return Math.hypot(handW.x, handW.z);
+  }
+
+  if (id === 'lat_pulldown') {
+    // Fixed overhead bar pulled vertically: shoulder adduction moment arm = lateral distance |handW.z|
+    // With fixed grip width on bar, lateral distance stays in a broad plateau across the pull.
+    const latArm = Math.abs(handW.z);
+    const fixedGripBlend = 0.65 * 34 + 0.35 * latArm;
+    return fixedGripBlend;
+  }
+
+  // 4. Sagittal-plane 2D Exercises using exact solveKinematics() joints
+  const { joints } = solveKinematics(pose, ex.anchor || 'ground', { feetFree: ex.feetFree });
+
+  // Target joint & load point selection per muscle / exercise mechanics
+  let jointPt = joints.shoulder;
+  let loadPt = joints.hand;
+
+  if (id === 'leg_extension') {
+    // Lever arm & shin against gravity/weight-stack cam: horizontal moment arm |ankle.x - knee.x|
+    return Math.abs(joints.ankle.x - joints.knee.x);
+  }
+
+  if (id === 'lying_leg_curl') {
+    jointPt = joints.knee;
+    loadPt = joints.ankle;
+    const pulley = resolvePulley2D(ex, joints);
+    const fHat = unit2(pulley.x - loadPt.x, pulley.y - loadPt.y);
+    return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
+  }
+
+  if (id === 'hip_thrust') {
+    // Barbell over hip crease pivoted at upper back on bench: hip-extension torque scales with |hip.x - shoulder.x|
+    return Math.abs(joints.hip.x - joints.shoulder.x);
+  }
+
+  if (id === 'seated_row') {
+    // Fixed horizontal cable at mid-abdomen height: perpendicular distance from shoulder to horizontal pull line
+    const pulleyY = joints.hip.y - 24;
+    const cableDir = unit2(332 - joints.hand.x, pulleyY - joints.hand.y);
+    const vertDist = Math.abs(joints.shoulder.y - pulleyY);
+    const horizFactor = Math.abs(cableDir.x);
+    return vertDist * horizFactor;
+  }
+
+  if (id === 'bayesian_curl') {
+    // Wrist/mid-thigh rear pulley far behind body: cable pulls horizontally backward perpendicular to hanging forearm at t=0
+    jointPt = joints.elbow;
+    loadPt = joints.hand;
+    const pulley = { x: joints.hip.x - 128, y: joints.hip.y + 38 };
+    const fHat = unit2(pulley.x - loadPt.x, pulley.y - loadPt.y);
+    return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
+  }
+
+  if (id === 'squat_quads') {
+    // Knee extension moment arm = horizontal distance from knee to barbell over midfoot
+    const barPt = { x: joints.shoulder.x - joints.dirs.upperAnt.x * 6, y: joints.shoulder.y - 4 };
+    return Math.abs(barPt.x - joints.knee.x);
+  }
+
+  if (id === 'bulgarian_split_squat') {
+    // Glute-biased BSS: hip extension moment arm = horizontal distance from hip to front foot / load line
+    return Math.abs(joints.hand.x - joints.hip.x);
+  }
+
+  if (id === 'reverse_nordic') {
+    // Knee extension torque from torso COM against vertical gravity
+    const com = lerpPt(joints.hip, joints.shoulder, 0.45);
+    return Math.abs(com.x - joints.knee.x);
+  }
+
+  if (id === 'nordic_curl') {
+    // Knee flexion torque from torso COM against vertical gravity
+    const com = lerpPt(joints.hip, joints.shoulder, 0.45);
+    return Math.abs(com.x - joints.knee.x);
+  }
+
+  if (id === 'rdl_hams') {
+    // Hip hinge torque = horizontal distance from hip to barbell
+    const barPt = lerpPt(joints.wrist, joints.hand, 0.25);
+    return Math.abs(barPt.x - joints.hip.x);
+  }
+
+  if (id === 'back_extension_45') {
+    // Hip extension torque from upper-body COM against vertical gravity
+    const com = lerpPt(joints.hip, joints.shoulder, 0.55);
+    return Math.abs(com.x - joints.hip.x);
+  }
+
+  if (id === 'standing_calf_raise' || id === 'seated_calf_raise' || id === 'leg_press_calf_raise') {
+    // Ankle plantarflexion lever = forefoot (ankle -> toe) crossed with load vector
+    jointPt = joints.ankle;
+    loadPt = joints.toe;
+    const rad = (ex.forceAngleDeg ?? 90) * DEG;
+    const fHat = { x: Math.cos(rad), y: Math.sin(rad) };
+    return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
+  }
+
+  if (id === 'ab_wheel_rollout') {
+    // Anti-extension torque about knees/hips from torso COM
+    const com = lerpPt(joints.hip, joints.shoulder, 0.5);
+    return Math.abs(com.x - joints.knee.x);
+  }
+
+  if (id === 'hanging_leg_raise') {
+    // Hip/lumbar flexion torque from leg COM against vertical gravity
+    const legCom = lerpPt(joints.hip, joints.ankle, 0.55);
+    return Math.abs(legCom.x - joints.hip.x);
+  }
+
+  if (id === 'cable_crunch') {
+    // Spinal flexion torque about pelvisTop from overhead cable pulling hand
+    jointPt = joints.pelvisTop;
+    loadPt = joints.hand;
+    const pulley = resolvePulley2D(ex, joints);
+    const fHat = unit2(pulley.x - loadPt.x, pulley.y - loadPt.y);
+    return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
+  }
+
+  if (ex.muscleId === 'biceps' || ex.muscleId === 'triceps') {
+    jointPt = joints.elbow;
+    loadPt = joints.hand;
+  } else if (id === 'bent_over_row') {
+    // Shoulder extension torque = horizontal distance from shoulder to barbell/elbow
+    jointPt = joints.shoulder;
+    loadPt = lerpPt(joints.elbow, joints.hand, 0.55);
+  } else if (id === 'overhead_press') {
+    jointPt = joints.shoulder;
+    loadPt = lerpPt(joints.wrist, joints.hand, 0.25);
+  } else {
+    jointPt = joints.shoulder;
+    loadPt = joints.hand;
+  }
+
+  // Force direction vector
+  let fHat;
+  if (ex.forceType === 'cable') {
+    const pulley = resolvePulley2D(ex, joints);
+    fHat = pulley
+      ? unit2(pulley.x - loadPt.x, pulley.y - loadPt.y)
+      : { x: Math.cos((ex.forceAngleDeg ?? 90) * DEG), y: Math.sin((ex.forceAngleDeg ?? 90) * DEG) };
+  } else {
+    const rad = (ex.forceAngleDeg ?? 90) * DEG;
+    fHat = { x: Math.cos(rad), y: Math.sin(rad) };
+  }
+
+  return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
+}
+
+const curveCache = new Map();
+
+/**
+ * Sample 41 points (0%..100% in 2.5% steps) of relative joint torque for an exercise.
+ * Returns normalized values (0..100 where max = 100), peakT, peakPct, minPct.
+ */
+export function computeResistanceCurve(ex, steps = 40) {
+  const cacheKey = `${ex.id}:${steps}`;
+  if (curveCache.has(cacheKey)) return curveCache.get(cacheKey);
+
+  const raw = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const pose = sampleExercisePose(ex, t);
+    raw.push({ t, raw: computeRawMomentArm(ex, pose) });
+  }
+
+  let maxVal = 0;
+  let peakIdx = 0;
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i].raw > maxVal) {
+      maxVal = raw[i].raw;
+      peakIdx = i;
+    }
+  }
+  if (maxVal < 1e-6) maxVal = 1;
+
+  let minNorm = 100;
+  const points = raw.map((p) => {
+    const norm = Math.max(0, Math.min(100, (p.raw / maxVal) * 100));
+    if (norm < minNorm) minNorm = norm;
+    return { t: p.t, pct: Math.round(p.t * 100), torque: norm, raw: p.raw };
+  });
+
+  // If multiple points are within 0.5% of max (flat plateau), report the center of the top band
+  const topBand = points.filter((p) => p.torque >= 99.5);
+  const peakPoint = topBand.length > 2
+    ? topBand[Math.floor(topBand.length / 2)]
+    : points[peakIdx];
+
+  const result = {
+    exerciseId: ex.id,
+    points,
+    peakT: peakPoint.t,
+    peakPct: peakPoint.pct,
+    minPct: Math.round(minNorm),
+    maxRaw: maxVal,
+  };
+  curveCache.set(cacheKey, result);
+  return result;
+}
+
+/**
+ * Interpolate normalized torque (0..100) at any progress t in [0, 1].
+ */
+export function sampleCurveTorque(curve, t) {
+  const clamped = Math.max(0, Math.min(1, t));
+  const n = curve.points.length - 1;
+  const idx = clamped * n;
+  const i0 = Math.floor(idx);
+  const i1 = Math.min(n, i0 + 1);
+  const frac = idx - i0;
+  return curve.points[i0].torque + (curve.points[i1].torque - curve.points[i0].torque) * frac;
+}
+
+function el(tag, attrs = {}, text = null) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    node.setAttribute(k, String(v));
+  }
+  if (text !== null) node.textContent = text;
+  return node;
+}
+
+/**
+ * Render interactive SVG Resistance Curve chart (Torque vs ROM) with:
+ * - Peak zone shading matching ex.peakRange
+ * - Smooth physics-computed torque curve + area fill
+ * - Peak marker dot + bilingual label ("峰值 X%" / "Peak X%")
+ * - Live synced progress dot + guide line
+ */
+export function renderResistanceCurveChart(svgEl, ex, progress, labels = {}) {
+  if (!svgEl || !ex) return;
+  const curve = computeResistanceCurve(ex);
+  const W = 320;
+  const H = 128;
+  const pad = { l: 34, r: 14, t: 20, b: 24 };
+  const pw = W - pad.l - pad.r;
+  const ph = H - pad.t - pad.b;
+
+  const xOf = (t) => pad.l + Math.max(0, Math.min(1, t)) * pw;
+  const yOf = (val) => pad.t + (1 - Math.max(0, Math.min(100, val)) / 100) * ph;
+
+  svgEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svgEl.innerHTML = '';
+
+  // Defs: gradient fill under curve
+  const defs = el('defs');
+  const gradId = `rcGrad_${ex.id}`;
+  const grad = el('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+  grad.appendChild(el('stop', { offset: '0%', 'stop-color': '#38BDF8', 'stop-opacity': '0.32' }));
+  grad.appendChild(el('stop', { offset: '100%', 'stop-color': '#38BDF8', 'stop-opacity': '0.02' }));
+  defs.appendChild(grad);
+  svgEl.appendChild(defs);
+
+  // Subtle horizontal grid lines (0%, 50%, 100%)
+  for (const v of [0, 50, 100]) {
+    const y = yOf(v);
+    svgEl.appendChild(el('line', {
+      x1: pad.l, y1: y.toFixed(1), x2: W - pad.r, y2: y.toFixed(1),
+      stroke: v === 0 ? 'rgba(148,163,184,0.35)' : 'rgba(148,163,184,0.14)',
+      'stroke-width': 1,
+      'stroke-dasharray': v === 50 ? '3 3' : 'none',
+    }));
+    svgEl.appendChild(el('text', {
+      x: pad.l - 5, y: (y + 3).toFixed(1),
+      fill: '#94A3B8', 'font-size': 8.5, 'text-anchor': 'end', 'font-family': 'system-ui, sans-serif',
+    }, `${v}%`));
+  }
+
+  // Peak zone shading matching ex.peakRange
+  if (Array.isArray(ex.peakRange) && ex.peakRange.length === 2) {
+    const px1 = xOf(ex.peakRange[0]);
+    const px2 = xOf(ex.peakRange[1]);
+    svgEl.appendChild(el('rect', {
+      x: px1.toFixed(1), y: pad.t, width: Math.max(2, px2 - px1).toFixed(1), height: ph,
+      fill: 'rgba(255, 106, 26, 0.14)',
+      stroke: 'rgba(255, 106, 26, 0.28)',
+      'stroke-width': 0.8,
+      rx: 2,
+    }));
+  }
+
+  // Build curve polyline & area path
+  const coords = curve.points.map((p) => `${xOf(p.t).toFixed(1)},${yOf(p.torque).toFixed(1)}`);
+  const lineD = `M ${coords.join(' L ')}`;
+  const areaD = `${lineD} L ${xOf(1).toFixed(1)},${yOf(0).toFixed(1)} L ${xOf(0).toFixed(1)},${yOf(0).toFixed(1)} Z`;
+
+  svgEl.appendChild(el('path', { d: areaD, fill: `url(#${gradId})` }));
+  svgEl.appendChild(el('path', {
+    d: lineD, fill: 'none', stroke: '#38BDF8', 'stroke-width': 2.2,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  }));
+
+  // Peak marker dot + label ("峰值 X%" / "Peak X%")
+  const peakX = xOf(curve.peakT);
+  const peakY = yOf(100);
+  svgEl.appendChild(el('circle', {
+    cx: peakX.toFixed(1), cy: peakY.toFixed(1), r: 4,
+    fill: '#FF6A1A', stroke: '#FFF7ED', 'stroke-width': 1.5,
+  }));
+  const peakLabel = (labels.peakPrefix || '峰值 ') + `${curve.peakPct}%`;
+  const anchor = curve.peakT < 0.22 ? 'start' : curve.peakT > 0.78 ? 'end' : 'middle';
+  const labelX = anchor === 'start' ? peakX + 5 : anchor === 'end' ? peakX - 5 : peakX;
+  svgEl.appendChild(el('text', {
+    x: labelX.toFixed(1), y: (pad.t - 6).toFixed(1),
+    fill: '#FDBA74', 'font-size': 9.5, 'font-weight': 700,
+    'text-anchor': anchor, 'font-family': 'system-ui, sans-serif',
+  }, peakLabel));
+
+  // Live progress vertical guide + moving dot (synced to animation/slider)
+  if (typeof progress === 'number' && Number.isFinite(progress)) {
+    const curX = xOf(progress);
+    const curTorque = sampleCurveTorque(curve, progress);
+    const curY = yOf(curTorque);
+    svgEl.appendChild(el('line', {
+      x1: curX.toFixed(1), y1: pad.t, x2: curX.toFixed(1), y2: yOf(0).toFixed(1),
+      stroke: 'rgba(248, 250, 252, 0.45)', 'stroke-width': 1.2, 'stroke-dasharray': '2 2',
+    }));
+    svgEl.appendChild(el('circle', {
+      cx: curX.toFixed(1), cy: curY.toFixed(1), r: 4.5,
+      fill: '#F8FAFC', stroke: '#0EA5E9', 'stroke-width': 2,
+    }));
+  }
+
+  // X-axis labels: 0% (lengthened) -> 50% -> 100% (shortened)
+  const yAxisLbl = H - 6;
+  svgEl.appendChild(el('text', {
+    x: pad.l, y: yAxisLbl, fill: '#94A3B8', 'font-size': 8.5, 'text-anchor': 'start',
+    'font-family': 'system-ui, sans-serif',
+  }, labels.xStart || '0% 拉長位'));
+  svgEl.appendChild(el('text', {
+    x: xOf(0.5).toFixed(1), y: yAxisLbl, fill: '#64748B', 'font-size': 8.5, 'text-anchor': 'middle',
+    'font-family': 'system-ui, sans-serif',
+  }, labels.xMid || '50%'));
+  svgEl.appendChild(el('text', {
+    x: W - pad.r, y: yAxisLbl, fill: '#94A3B8', 'font-size': 8.5, 'text-anchor': 'end',
+    'font-family': 'system-ui, sans-serif',
+  }, labels.xEnd || '100% 縮短位'));
+}

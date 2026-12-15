@@ -556,9 +556,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     name: { zh: '側傾側平舉', en: 'Lean-In Lateral Raise' },
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 26, plane: 88, rot: 84, elbow: 14, hip: 4, knee: 6, ankle: 0 },
-      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 60, plane: 88, rot: 86, elbow: 14, hip: 4, knee: 6, ankle: 0 },
-      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 92, plane: 88, rot: 88, elbow: 14, hip: 4, knee: 6, ankle: 0 },
+      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 36, plane: 88, rot: 84, elbow: 14, hip: 4, knee: 6, ankle: 0 },
+      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 86, plane: 88, rot: 86, elbow: 14, hip: 4, knee: 6, ankle: 0 },
+      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 134, plane: 88, rot: 88, elbow: 14, hip: 4, knee: 6, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -774,10 +774,10 @@ export const EXERCISES = [
     muscleId: 'biceps',
     wger_id: 'wger-204',
     synergists: [],
-    position: 'lengthened',
-    tension_position: 'lengthened',
-    resistance_profile: 'descending',
-    peakRange: [0.0, 0.55],
+    position: 'mid',
+    tension_position: 'overall',
+    resistance_profile: 'overall',
+    peakRange: [0.3, 0.72],
     anchor: 'bench_incline',
     prop: 'incline_bench_db',
     forceType: 'gravity',
@@ -790,15 +790,15 @@ export const EXERCISES = [
     ],
     notes: {
       zh: {
-        summary: '上斜凳令手臂後垂於軀幹後方，二頭長頭在肩伸展下深度拉長，下段至中段負荷最強（拉長位＋下降型）。',
-        peak: '拉長下段至前臂水平（0–55%）。',
-        longest: '手臂後垂於凳旁伸直時。',
+        summary: '上斜凳令肩伸展預拉二頭長頭，但啞鈴受垂直重力作用，底端力臂接近零，扭矩峰值仍落於前臂水平中段（約 60%，整體位＋整體型，與 wger-204 一致）。',
+        peak: '前臂水平中段（30–72%，峰值約 60%）。',
+        longest: '手臂垂直後垂於凳旁伸直時。',
         shortest: '啞鈴彎至肩前頂端時。',
         cue: '雙肩貼實上斜凳，手肘朝下固定，控制下放至完全伸直。',
       },
       en: {
-        summary: 'The incline bench positions the upper arm behind the torso to deeply stretch the biceps long head, emphasizing the lengthened-to-mid range (lengthened + descending).',
-        peak: 'Stretched bottom through horizontal forearm (0–55%).',
+        summary: 'The incline bench pre-stretches the biceps long head across the shoulder, while vertical gravity torque still peaks when the forearm is horizontal (~60% ROM) — overall + overall (matching wger-204).',
+        peak: 'Mid-range around horizontal forearm (30–72%, peak ~60%).',
         longest: 'Arms hanging behind the torso with elbows extended.',
         shortest: 'Dumbbells curled to the top.',
         cue: 'Keep shoulders back against the pad and elbows pointed down.',
@@ -1346,9 +1346,9 @@ export const EXERCISES = [
     },
     name: { zh: '坐姿提踵', en: 'Seated Calf Raise' },
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: 24 },
-      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: -8 },
-      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: -40 },
+      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: 18 },
+      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: -12 },
+      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: -44 },
     ],
     notes: {
       zh: {

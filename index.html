@@ -147,6 +147,15 @@
           <p class="range-vs-abs-hint" id="rangeVsAbsHint"></p>
         </div>
 
+        <!-- Physics-based Resistance Curve (Torque vs ROM) -->
+        <div class="resistance-curve-block" id="resistanceCurveBlock">
+          <div class="rc-header">
+            <span class="rc-title" id="rcTitle">阻力曲線（相對扭矩 vs 行程）</span>
+            <span class="rc-live-val" id="rcLiveVal">扭矩 100%</span>
+          </div>
+          <svg id="resistanceCurveSvg" class="rc-svg" viewBox="0 0 320 128" role="img" aria-label="Resistance curve: relative joint torque vs ROM"></svg>
+        </div>
+
         <details class="fine-tune-box" id="fineTuneDetails">
           <summary id="fineTuneSummary">微調關節角度（選用）</summary>
           <div class="fine-tune-inner">
