@@ -56,7 +56,7 @@ export function getDefaultStancePct() {
  */
 export function pulleyHeightToSvgY(heightPct) {
   const h = Math.max(0, Math.min(100, Number(heightPct)));
-  return 307 - (h / 100) * 287; // 0 -> 307 (lowest floor level, gY=312), 50 -> 163.5 (mid), 100 -> 20 (high)
+  return 300 - (h / 100) * 280; // 0 -> 300 (low), 50 -> 160 (mid), 100 -> 20 (high)
 }
 
 /**
@@ -69,13 +69,13 @@ export function getDefaultPulleyHeight(ex) {
   if (p === 'cable_high_front' || p === 'seated_single_arm_pulldown') {
     if (ex.pulley && ex.pulley.mode === 'shoulder_y') return 58;
     if (ex.pulley && typeof ex.pulley.y === 'number') {
-      return Math.round(Math.max(0, Math.min(100, ((304 - ex.pulley.y) / 284) * 100)));
+      return Math.round(Math.max(0, Math.min(100, ((300 - ex.pulley.y) / 280) * 100)));
     }
     return 95;
   }
   if (p === 'cable_mid_front' || p === 'cable_rear' || p === 'cable_front_side') return 58;
   if (p === 'seated_cable_row') return 38;
-  if (p === 'cable_low_hip') return 0; // lowest floor-level pulley
+  if (p === 'cable_low_hip') return 35;
   if (p === 'cable_low_behind') return 12;
   return 50;
 }
@@ -172,7 +172,7 @@ function resolvePulley2D(ex, joints) {
     return { x: 336, y: joints.shoulder.y - 4 };
   }
   if (prop === 'cable_low_hip') {
-    return { x: 204, y: GROUND_Y - 5 };
+    return { x: Math.min(342, joints.ankle.x + 92), y: joints.hip.y };
   }
   if (prop === 'cable_low_behind') {
     return { x: Math.max(18, joints.hip.x - 86), y: GROUND_Y - 12 };
@@ -229,7 +229,7 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     const up = { x: Math.sin(leanRad), y: -Math.cos(leanRad) };
     const right = { x: Math.cos(leanRad), y: Math.sin(leanRad) };
 
-    const baseX = ex.prop === 'cable_low_hip' ? 190 : ex.prop === 'rack_lean_db' ? 168 : 180;
+    const baseX = ex.prop === 'cable_low_hip' ? 198 : ex.prop === 'rack_lean_db' ? 168 : 180;
     const hipMid = { x: baseX + Math.sin(leanRad) * 28, y: GROUND_Y - 118 };
     const shoulderMid = { x: hipMid.x + up.x * 74, y: hipMid.y + up.y * 74 };
     const shR = { x: shoulderMid.x + right.x * 25, y: shoulderMid.y + right.y * 25 };
@@ -250,9 +250,9 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     const haPt = { x: elPt.x + dFore.x * 51, y: elPt.y + dFore.y * 51 };
 
     if (ex.prop === 'cable_low_hip') {
-      // Lowest floor-level pulley right beside the working foot (x = 204, y = GROUND_Y - 5 = 307).
-      // Moment arm = exact perpendicular distance from glenohumeral joint (shR) to the hand->pulley cable line.
-      const pulley = { x: 204, y: hasCustomPulley ? customY2D : (GROUND_Y - 5) };
+      // Original opposite-side hip-height pulley (x = 56, y = hipMid.y + 8 = 202);
+      // moment arm = exact perpendicular distance from glenohumeral joint (shR) to hand->pulley cable line.
+      const pulley = { x: 56, y: hasCustomPulley ? customY2D : (hipMid.y + 8) };
       return perpendicularCableMomentArm2D(shR, haPt, pulley, +1);
     }
     // Gravity vertically downward (0, +1) -> perpendicular distance from shR to vertical load line through haPt = |haPt.x - shR.x|
