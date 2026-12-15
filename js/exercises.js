@@ -60,9 +60,9 @@ export const EXERCISES = [
     startAt: 1,
     name: { zh: '槓鈴平胸臥推', en: 'Barbell Bench Press' },
     keyframes: [
-      { t: 0, bodyTilt: -90, spine: -8, neck: 0, shoulder: 64, plane: 72, rot: -18, elbow: 102, hip: 25, knee: 88, ankle: 0 },
-      { t: 0.5, bodyTilt: -90, spine: -6, neck: 0, shoulder: 78, plane: 46, rot: -10, elbow: 62, hip: 25, knee: 88, ankle: 0 },
-      { t: 1, bodyTilt: -90, spine: -5, neck: 0, shoulder: 92, plane: 14, rot: 0, elbow: 10, hip: 25, knee: 88, ankle: 0 },
+      { t: 0, bodyTilt: -90, spine: -8, neck: 0, shoulder: 64, plane: 82, rot: 90, elbow: 96, hip: -24, knee: 58, ankle: 8 },
+      { t: 0.5, bodyTilt: -90, spine: -6, neck: 0, shoulder: 78, plane: 48, rot: 90, elbow: 54, hip: -24, knee: 58, ankle: 8 },
+      { t: 1, bodyTilt: -90, spine: -5, neck: 0, shoulder: 92, plane: 14, rot: 90, elbow: 8, hip: -24, knee: 58, ankle: 8 },
     ],
     notes: {
       zh: {
@@ -98,9 +98,9 @@ export const EXERCISES = [
     planeNote: 'planeNoteHorizontal',
     name: { zh: '蝴蝶機夾胸', en: 'Pec Deck' },
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 88, plane: 96, rot: 20, elbow: 22, hip: 90, knee: 90, ankle: 0 },
-      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 88, plane: 46, rot: 12, elbow: 22, hip: 90, knee: 90, ankle: 0 },
-      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 88, plane: -8, rot: 0, elbow: 22, hip: 90, knee: 90, ankle: 0 },
+      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 88, plane: 94, rot: 0, elbow: 78, hip: 90, knee: 90, ankle: 0 },
+      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 88, plane: 46, rot: 0, elbow: 78, hip: 90, knee: 90, ankle: 0 },
+      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 88, plane: -8, rot: 0, elbow: 78, hip: 90, knee: 90, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -135,9 +135,9 @@ export const EXERCISES = [
     planeNote: 'planeNoteHorizontal',
     name: { zh: '纜繩夾胸', en: 'Cable Fly' },
     keyframes: [
-      { t: 0, bodyTilt: 6, spine: 0, neck: 0, shoulder: 86, plane: 58, rot: 15, elbow: 18, hip: 8, knee: 10, ankle: 2 },
-      { t: 0.5, bodyTilt: 6, spine: 0, neck: 0, shoulder: 86, plane: 22, rot: 8, elbow: 18, hip: 8, knee: 10, ankle: 2 },
-      { t: 1, bodyTilt: 6, spine: 0, neck: 0, shoulder: 86, plane: -14, rot: 0, elbow: 18, hip: 8, knee: 10, ankle: 2 },
+      { t: 0, bodyTilt: 6, spine: 0, neck: 0, shoulder: 86, plane: 58, rot: 85, elbow: 18, hip: 8, knee: 10, ankle: 2 },
+      { t: 0.5, bodyTilt: 6, spine: 0, neck: 0, shoulder: 86, plane: 22, rot: 85, elbow: 18, hip: 8, knee: 10, ankle: 2 },
+      { t: 1, bodyTilt: 6, spine: 0, neck: 0, shoulder: 86, plane: -14, rot: 85, elbow: 18, hip: 8, knee: 10, ankle: 2 },
     ],
     notes: {
       zh: {
@@ -403,9 +403,9 @@ export const EXERCISES = [
     startAt: 1,
     name: { zh: '上斜啞鈴推舉', en: 'Incline DB Press' },
     keyframes: [
-      { t: 0, bodyTilt: -42, spine: 0, neck: 0, shoulder: 42, plane: 58, rot: -12, elbow: 102, hip: 52, knee: 88, ankle: 0 },
-      { t: 0.5, bodyTilt: -42, spine: 0, neck: 0, shoulder: 84, plane: 36, rot: -6, elbow: 58, hip: 52, knee: 88, ankle: 0 },
-      { t: 1, bodyTilt: -42, spine: 0, neck: 0, shoulder: 130, plane: 14, rot: 0, elbow: 12, hip: 52, knee: 88, ankle: 0 },
+      { t: 0, bodyTilt: -42, spine: 0, neck: 0, shoulder: 48, plane: 62, rot: 88, elbow: 96, hip: 52, knee: 88, ankle: 0 },
+      { t: 0.5, bodyTilt: -42, spine: 0, neck: 0, shoulder: 88, plane: 38, rot: 88, elbow: 54, hip: 52, knee: 88, ankle: 0 },
+      { t: 1, bodyTilt: -42, spine: 0, neck: 0, shoulder: 132, plane: 14, rot: 88, elbow: 10, hip: 52, knee: 88, ankle: 0 },
     ],
     notes: {
       zh: {

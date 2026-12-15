@@ -26,7 +26,7 @@ const RAD = Math.PI / 180;
 const UPPER = {
   chest: {
     raw: (a, F) => dist3(v3(7, -8, -16), scale3(F.d, 7)),
-    vis: (a, F) => ({ o: v3(9, -10, -14), i: add3(scale3(F.d, 9), scale3(F.b0, 1.5)) }),
+    vis: (a, F) => ({ o: v3(9, -12, -14), i: add3(scale3(F.d, 10), scale3(F.b0, 1.5)) }),
   },
   lats: {
     raw: (a, F) => dist3(v3(-12, -30, -6), scale3(F.d, 6)),
