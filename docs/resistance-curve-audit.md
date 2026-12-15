@@ -1,4 +1,4 @@
-# OOKM Muscle Sim - 40 Resistance Curves Audit (2026-12-15, v19)
+# OOKM Muscle Sim - 40 Resistance Curves Audit (2026-12-15, v20)
 
 Computed from actual external moment arm `|(r_load - r_joint) x F_hat|` across 41 ROM samples (0%-100%) in `js/resistanceCurve.js`.
 
@@ -22,7 +22,7 @@ Result: **40 / 40 consistent with resistance_profile**.
 | 13 | `cable_lateral_raise` | 纜繩側平舉 | descending | 25% | [0.15, 0.45] | 65% / 83% / 27% | OK |
 | 14 | `lean_in_lateral_raise` | 側傾側平舉 | overall | 80% | [0.3, 0.78] | 18% / 87% / 95% | OK |
 | 15 | `dumbbell_lateral_raise` | 啞鈴側平舉 | ascending | 95% | [0.85, 1] | 22% / 82% / 100% | OK |
-| 16 | `cable_rear_delt_fly` | 滑輪後束飛鳥 | overall | 55% | [0.15, 0.78] | 71% / 100% / 61% | OK |
+| 16 | `cable_rear_delt_fly` | 滑輪後束飛鳥 | overall | 38% | [0.2, 0.75] | 59% / 96% / 44% | OK |
 | 17 | `face_pull_rd` | 面拉（後束） | ascending | 78% | [0.65, 1] | 11% / 90% / 94% | OK |
 | 18 | `reverse_fly` | 俯身啞鈴反向飛鳥 | ascending | 98% | [0.68, 1] | 21% / 76% / 100% | OK |
 | 19 | `bayesian_curl` | 貝葉斯滑輪彎舉 | descending | 28% | [0, 0.42] | 75% / 88% / 21% | OK |

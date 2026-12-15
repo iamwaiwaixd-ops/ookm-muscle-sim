@@ -285,10 +285,11 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   }
 
   if (id === 'cable_rear_delt_fly') {
-    // Cross-body front pulley at shoulder height (opposite side of midline: z = -56 cm)
-    // For rear delt fly, the slider controls front/back stance distance (pulley X in cm).
+    // Wide cable crossover station (~210 cm column-to-column separation -> ±105 cm from midline).
+    // Near-side shoulder is +20 cm from midline, so opposite-side wide pulley sits at z = -(20 + 105) = -125 cm.
+    // Slider controls front/back stance distance (pulley X in cm, default 95 cm).
     const px3d = hasCustomPulley ? stancePctToPulleyX3D(pulleyHeight) : 95;
-    const pulleyW = v3(px3d, 0, -56);
+    const pulleyW = v3(px3d, 0, -125);
     const fHat = unit3(sub3(pulleyW, handW));
     return len3(cross3(handW, fHat));
   }

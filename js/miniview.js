@@ -99,18 +99,39 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedC
     svg.appendChild(el('circle', { cx: px, cy: py, r: 4, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.5 }));
   }
 
-  // Crossed cables (top view): each hand pulls toward the OPPOSITE-side front pulley
-  if (crossedCables && view === 'top') {
-    const clampedDist = Math.max(52, Math.min(185, pulleyDistCm));
-    const py = Math.max(8, cy - clampedDist * K * 0.65);
-    for (const side of [1, -1]) {
-      const sx = cx + side * shoulderHalf;
-      const r = mapR({ x: F.wrist.x + F.f.x * 6, y: 0, z: F.wrist.z + F.f.z * 6 });
-      const hx = sx + side * r.x;
-      const hy = cy + r.y;
-      const px = cx - side * shoulderHalf;
-      svg.appendChild(el('line', { x1: hx, y1: hy, x2: px, y2: py, stroke: '#FBBF24', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
-      svg.appendChild(el('circle', { cx: px, cy: py, r: 4, fill: '#334155', stroke: '#94A3B8', 'stroke-width': 1.5 }));
+  // Wide cable crossover station crossed cables (shown in both top and front mini-views):
+  // Left & right columns sit wide apart near the outer frame (x = 12 and x = 118, 106 px separation ≈ 210 cm wide station)
+  if (crossedCables) {
+    const stationHalf = 53; // cx=65 -> left pulley x=12, right pulley x=118 (separation = 106 px, vs old 34 px)
+    if (view === 'top') {
+      const clampedDist = Math.max(55, Math.min(185, pulleyDistCm));
+      const py = Math.max(12, cy - clampedDist * K);
+      for (const side of [1, -1]) {
+        const sx = cx + side * shoulderHalf;
+        const r = mapR({ x: F.wrist.x + F.f.x * 6, y: 0, z: F.wrist.z + F.f.z * 6 });
+        const hx = sx + side * r.x;
+        const hy = cy + r.y;
+        const px = cx - side * stationHalf;
+        svg.appendChild(el('rect', { x: px - 4.5, y: py - 4.5, width: 9, height: 9, rx: 2, fill: '#0F172A', stroke: '#475569', 'stroke-width': 1.2 }));
+        svg.appendChild(el('line', { x1: hx, y1: hy, x2: px, y2: py, stroke: '#FBBF24', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
+        svg.appendChild(el('circle', { cx: px, cy: py, r: 3.8, fill: '#334155', stroke: '#CBD5E1', 'stroke-width': 1.4 }));
+      }
+    } else {
+      // Front view of wide cable crossover columns + shoulder-height pulleys + crossed cables
+      const py = cy - 2;
+      for (const side of [1, -1]) {
+        const colX = cx - side * stationHalf;
+        svg.appendChild(el('line', { x1: colX, y1: 12, x2: colX, y2: W - 10, stroke: '#334155', 'stroke-width': 3.5, 'stroke-linecap': 'round' }));
+      }
+      for (const side of [1, -1]) {
+        const sx = cx + side * shoulderHalf;
+        const r = mapR({ x: 0, y: F.wrist.y + F.f.y * 6, z: F.wrist.z + F.f.z * 6 });
+        const hx = sx + side * r.x;
+        const hy = cy + r.y;
+        const px = cx - side * stationHalf;
+        svg.appendChild(el('line', { x1: hx, y1: hy, x2: px, y2: py, stroke: '#FBBF24', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' }));
+        svg.appendChild(el('circle', { cx: px, cy: py, r: 3.8, fill: '#334155', stroke: '#CBD5E1', 'stroke-width': 1.4 }));
+      }
     }
   }
 
