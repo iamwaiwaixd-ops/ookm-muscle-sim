@@ -1,6 +1,8 @@
 import { createTranslator } from './i18n.js';
 import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js';
-import { EXERCISES, EXERCISE_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js';
+import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js';
+
+const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
 import { renderSkeletonScene, STATE_COLORS } from './skeleton.js';
 import { renderMiniView } from './miniview.js';
 
@@ -30,7 +32,7 @@ const state = {
   lang: localStorage.getItem(STORAGE_LANG_KEY) === 'en' ? 'en' : 'zh',
   mode: 'exercise', // 'exercise' | 'free'
   selectedMuscleId: 'chest',
-  selectedExerciseId: 'cable_fly',
+  selectedExerciseId: 'barbell_bench_press',
   progress: 0.35, // 0 (longest) -> 1 (shortest)
   isPlaying: true,
   animDir: 1, // +1 concentric, -1 eccentric
@@ -82,6 +84,41 @@ function getActivePose() {
     return state.customPoseOverride;
   }
   return sampleExercisePose(getCurrentExercise(), state.progress);
+}
+
+function getTensionBadgeInfo(tp) {
+  if (tp === 'lengthened') return { cls: 'tp-lengthened', key: 'tpLengthened' };
+  if (tp === 'shortened') return { cls: 'tp-shortened', key: 'tpShortened' };
+  return { cls: 'tp-overall', key: 'tpOverall' };
+}
+
+function getProfileBadgeInfo(rp) {
+  if (rp === 'descending') return { cls: 'rp-descending', key: 'rpDescending' };
+  if (rp === 'ascending') return { cls: 'rp-ascending', key: 'rpAscending' };
+  return { cls: 'rp-overall', key: 'rpOverall' };
+}
+
+function renderDualBadgesHtml(ex) {
+  const tp = getTensionBadgeInfo(ex.tension_position);
+  const rp = getProfileBadgeInfo(ex.resistance_profile);
+  return `<div class="ex-badges"><span class="pos-badge ${tp.cls}">${t(tp.key)}</span><span class="pos-badge ${rp.cls}">${t(rp.key)}</span></div>`;
+}
+
+function getTrainingLogUrl(ex) {
+  if (!ex || !ex.wger_id) return TRAINING_LOG_BASE_URL;
+  return `${TRAINING_LOG_BASE_URL}?exercise=${encodeURIComponent(ex.wger_id)}`;
+}
+
+function resolveInitialExerciseFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const raw = (params.get('exercise') || params.get('ex') || '').trim();
+    if (!raw) return null;
+    const mappedId = LEGACY_ID_MAP[raw] || raw;
+    return EXERCISE_MAP[mappedId] || EXERCISES.find((e) => e.wger_id === raw) || null;
+  } catch {
+    return null;
+  }
 }
 
 function getPositionBadgeKey(pos) {
@@ -203,6 +240,7 @@ function renderStaticText() {
   dom.modalTitle.textContent = t('disclaimerModalTitle');
   dom.modalBody1.textContent = t('disclaimerModalBody1');
   dom.modalBody2.textContent = t('disclaimerModalBody2');
+  if (dom.modalTorqueNote) dom.modalTorqueNote.textContent = t('torqueVsTensionNote');
   dom.modalInstallTitle.textContent = t('installHelpTitle');
   dom.modalInstallIOS.textContent = t('installHelpIOS');
   dom.modalInstallAndroid.textContent = t('installHelpAndroid');
@@ -244,18 +282,12 @@ function renderExerciseCards() {
   dom.exerciseList.innerHTML = '';
 
   for (const ex of list) {
-    const card = document.createElement('button');
-    card.type = 'button';
+    const card = document.createElement('div');
+    card.role = 'button';
+    card.tabIndex = 0;
     card.className = `exercise-card${ex.id === state.selectedExerciseId ? ' active' : ''}`;
-    const posClass = `pos-${ex.position}`;
-    card.innerHTML = `
-      <div class="ex-card-top">
-        <span class="ex-name">${ex.name[state.lang]}</span>
-        <span class="pos-badge ${posClass}">${t(getPositionShortKey(ex.position))}</span>
-      </div>
-      <div class="ex-sub">${state.lang === 'zh' ? ex.name.en : ex.name.zh}</div>
-    `;
-    card.addEventListener('click', () => {
+    card.dataset.exerciseId = ex.id;
+    const selectThis = () => {
       state.selectedExerciseId = ex.id;
       state.customPoseOverride = null;
       state.miniViewOverride = null;
@@ -264,6 +296,29 @@ function renderExerciseCards() {
       renderTeachingCard();
       syncSlidersToPose();
       renderFrame(false);
+    };
+    card.innerHTML = `
+      <div class="ex-card-top">
+        <span class="ex-name">${ex.name[state.lang]}</span>
+        ${renderDualBadgesHtml(ex)}
+      </div>
+      <div class="ex-card-foot">
+        <span class="ex-sub">${state.lang === 'zh' ? ex.name.en : ex.name.zh}</span>
+        <a class="card-log-link" href="${getTrainingLogUrl(ex)}" target="_blank" rel="noopener">${t('openTrainingLog')}</a>
+      </div>
+    `;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.card-log-link')) {
+        e.stopPropagation();
+        return;
+      }
+      selectThis();
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectThis();
+      }
     });
     dom.exerciseList.appendChild(card);
   }
@@ -274,10 +329,24 @@ function renderTeachingCard() {
   const note = ex.notes[state.lang];
   const muscle = MUSCLE_MAP[ex.muscleId];
 
-  dom.teachingHeaderBadge.className = `pos-badge pos-${ex.position}`;
-  dom.teachingHeaderBadge.textContent = t(getPositionBadgeKey(ex.position));
+  dom.teachingHeaderBadges.innerHTML = renderDualBadgesHtml(ex);
   dom.teachingExName.textContent = `${muscle.name[state.lang]} · ${ex.name[state.lang]}`;
+  if (dom.btnTrainingLog) {
+    dom.btnTrainingLog.href = getTrainingLogUrl(ex);
+    dom.btnTrainingLog.textContent = t('openTrainingLog');
+  }
   dom.teachingSummary.textContent = note.summary;
+  if (dom.torqueNoteBanner) {
+    if (ex.torqueNote && ex.torqueNote[state.lang]) {
+      dom.torqueNoteBanner.textContent = ex.torqueNote[state.lang];
+      dom.torqueNoteBanner.hidden = false;
+    } else if (ex.forceType === 'cable') {
+      dom.torqueNoteBanner.textContent = t('torqueVsTensionNote');
+      dom.torqueNoteBanner.hidden = false;
+    } else {
+      dom.torqueNoteBanner.hidden = true;
+    }
+  }
 
   dom.teachingMeta.innerHTML = `
     <div class="meta-row"><span class="meta-k">${t('peakZoneLabel')}</span><span class="meta-v">${note.peak}</span></div>
@@ -775,16 +844,23 @@ function init() {
     'peakRangeBar', 'repLeftLabel', 'repMidLabel', 'repRightLabel', 'rangeVsAbsHint',
     'btnJumpLongest', 'btnJumpMid', 'btnJumpShortest', 'btnResetExercise', 'modifiedPill',
     'fineTuneDetails', 'fineTuneSummary', 'exSlidersContainer',
-    'teachingSection', 'teachingTitle', 'teachingHeaderBadge', 'teachingExName', 'teachingSummary', 'teachingMeta',
+    'teachingSection', 'teachingTitle', 'teachingHeaderBadges', 'teachingExName', 'btnTrainingLog', 'teachingSummary', 'torqueNoteBanner', 'teachingMeta',
     'freeControls', 'freeHint', 'freeSlidersTitle', 'btnResetFree', 'freeSlidersContainer',
     'presetNeutral', 'presetOverhead', 'presetSquat', 'presetHinge', 'presetCurl', 'presetLateral',
     'miniViewWrap', 'miniViewToggle', 'miniView', 'miniViewVal',
     'freeMuscleSection', 'liveMusclesTitle', 'liveMusclesHint',
     'filterAll', 'filterUpper', 'filterLower', 'filterCore', 'freeMuscleGrid',
-    'disclaimerText', 'infoModal', 'modalTitle', 'modalBody1', 'modalBody2',
+    'disclaimerText', 'infoModal', 'modalTitle', 'modalBody1', 'modalBody2', 'modalTorqueNote',
     'modalInstallTitle', 'modalInstallIOS', 'modalInstallAndroid', 'modalClose',
   ];
   for (const id of ids) dom[id] = $(id);
+
+  const deepLinked = resolveInitialExerciseFromUrl();
+  if (deepLinked) {
+    state.selectedMuscleId = deepLinked.muscleId;
+    state.selectedExerciseId = deepLinked.id;
+    state.mode = 'exercise';
+  }
 
   resetExercisePlayback(getCurrentExercise());
   renderStaticText();

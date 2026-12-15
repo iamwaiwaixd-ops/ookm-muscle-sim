@@ -808,7 +808,9 @@ input[type="range"]::-moz-range-thumb {
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
   text-align: left;
+  cursor: pointer;
   transition: all 0.14s ease;
+  box-sizing: border-box;
 }
 
 .exercise-card.active {
@@ -819,49 +821,135 @@ input[type="range"]::-moz-range-thumb {
 
 .ex-card-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .ex-name {
   font-size: 0.9rem;
   font-weight: 800;
   color: #fff;
+  min-width: 0;
+}
+
+.ex-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
 }
 
 .ex-sub {
   font-size: 0.73rem;
   color: var(--text-muted);
-  margin-top: 2px;
+  min-width: 0;
 }
 
-/* Position Badges */
+.ex-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.card-log-link,
+.btn-log-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #7dd3fc;
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(14, 165, 233, 0.35);
+  border-radius: 999px;
+  padding: 2px 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.card-log-link:hover,
+.btn-log-link:hover {
+  background: rgba(14, 165, 233, 0.24);
+  color: #e0f2fe;
+}
+
+.teaching-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0 6px;
+}
+
+.teaching-title-row .teaching-ex-name {
+  margin: 0;
+}
+
+.torque-note-banner {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+/* Position & Resistance Profile Badges */
 .pos-badge {
-  font-size: 0.69rem;
+  font-size: 0.67rem;
   font-weight: 800;
-  padding: 3px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   white-space: nowrap;
 }
 
-.pos-shortened {
+.pos-shortened,
+.tp-shortened {
   background: var(--ookm-orange-soft);
   color: #ffb074;
   border: 1px solid rgba(255, 106, 26, 0.50);
 }
 
-.pos-mid {
+.pos-mid,
+.tp-overall {
   background: var(--state-iso-soft);
   color: #5eead4;
   border: 1px solid rgba(20, 184, 166, 0.45);
 }
 
 .pos-lengthened,
-.pos-mid_lengthened {
+.pos-mid_lengthened,
+.tp-lengthened {
   background: var(--ookm-blue-soft);
   color: #7dd3fc;
   border: 1px solid rgba(14, 165, 233, 0.50);
+}
+
+.rp-descending {
+  background: rgba(56, 189, 248, 0.14);
+  color: #93c5fd;
+  border: 1px solid rgba(56, 189, 248, 0.42);
+}
+
+.rp-overall {
+  background: rgba(167, 139, 250, 0.16);
+  color: #ddd6fe;
+  border: 1px solid rgba(167, 139, 250, 0.42);
+}
+
+.rp-ascending {
+  background: rgba(251, 146, 60, 0.15);
+  color: #fdba74;
+  border: 1px solid rgba(251, 146, 60, 0.45);
 }
 
 /* Teaching Notes Card */

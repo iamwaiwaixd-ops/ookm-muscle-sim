@@ -374,7 +374,7 @@ function el(tag, attrs = {}) {
 /**
  * Render contextual studio props (bench, barbell, cable, step, pull-up bar) subtly behind skeleton.
  */
-function renderProps(layer, prop, joints) {
+function renderProps(layer, prop, joints, exercise = null) {
   if (!prop) return;
   const gY = joints.groundY;
   const benchColor = '#1E293B';
@@ -404,7 +404,12 @@ function renderProps(layer, prop, joints) {
     layer.appendChild(el('rect', { x: bx, y: by, width: bw, height: 11, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
     layer.appendChild(el('line', { x1: bx + 18, y1: by + 11, x2: bx + 18, y2: gY, stroke: benchStroke, 'stroke-width': 4.5 }));
     layer.appendChild(el('line', { x1: bx + bw - 18, y1: by + 11, x2: bx + bw - 18, y2: gY, stroke: benchStroke, 'stroke-width': 4.5 }));
-    // Roller pad at ankle
+    // Roller pad at ankle + low pulley at head end (cable line perpendicular at shortened flexion)
+    const px = joints.shoulder.x + 22;
+    const py = gY - 10;
+    joints.pulleyPt = { x: px, y: py };
+    layer.appendChild(el('line', { x1: px, y1: py, x2: joints.ankle.x, y2: joints.ankle.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
+    layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
     layer.appendChild(el('circle', { cx: joints.ankle.x, cy: joints.ankle.y - 6, r: 7, fill: '#FF6A1A', 'fill-opacity': 0.85, stroke: '#FED7AA', 'stroke-width': 1.5 }));
   } else if (prop === 'hip_thrust_bench') {
     const bx = joints.shoulder.x - 44;
@@ -415,7 +420,7 @@ function renderProps(layer, prop, joints) {
     // Barbell plate over hips
     layer.appendChild(el('circle', { cx: joints.hip.x + 6, cy: joints.hip.y - 4, r: 16, fill: 'rgba(148,163,184,0.16)', stroke: metal, 'stroke-width': 2.5 }));
     layer.appendChild(el('circle', { cx: joints.hip.x + 6, cy: joints.hip.y - 4, r: 4, fill: '#E2E8F0' }));
-  } else if (prop === 'seated_cable_row' || prop === 'pulldown_machine' || prop === 'leg_ext_machine' || prop === 'seated_calf_machine' || prop === 'seated_conc_db') {
+  } else if (prop === 'seated_cable_row' || prop === 'pulldown_machine' || prop === 'leg_ext_machine' || prop === 'seated_calf_machine' || prop === 'seated_conc_db' || prop === 'pec_deck_machine' || prop === 'leg_press_calf') {
     const sx = joints.hip.x - 24;
     const sy = joints.hip.y + 10;
     layer.appendChild(el('rect', { x: sx, y: sy, width: 58, height: 11, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
@@ -449,16 +454,28 @@ function renderProps(layer, prop, joints) {
       layer.appendChild(el('rect', { x: joints.toe.x - 14, y: joints.toe.y + 4, width: 26, height: Math.max(6, gY - joints.toe.y - 4), rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
       layer.appendChild(el('rect', { x: joints.knee.x - 10, y: joints.knee.y - 16, width: 20, height: 10, rx: 4, fill: '#FF6A1A', 'fill-opacity': 0.8 }));
     }
-  } else if (prop === 'cable_rear') {
-    // Fly cables come from pulleys out to the sides at shoulder height (side view: slightly behind the body)
-    const px = joints.shoulder.x - 46;
+    if (prop === 'pec_deck_machine') {
+      layer.appendChild(el('rect', { x: sx - 4, y: sy - 58, width: 10, height: 60, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
+      layer.appendChild(el('rect', { x: joints.hand.x - 4, y: joints.hand.y - 18, width: 8, height: 34, rx: 4, fill: '#FF6A1A', 'fill-opacity': 0.8, stroke: '#FED7AA', 'stroke-width': 1.5 }));
+    }
+    if (prop === 'leg_press_calf') {
+      layer.appendChild(el('rect', { x: sx - 4, y: sy - 54, width: 10, height: 56, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
+      layer.appendChild(el('line', { x1: joints.toe.x + 8, y1: joints.toe.y - 26, x2: joints.toe.x + 2, y2: joints.toe.y + 18, stroke: metal, 'stroke-width': 6, 'stroke-linecap': 'round' }));
+    }
+  } else if (prop === 'cable_rear' || prop === 'cable_front_side') {
+    // Front-side pulley places peak moment arm at shortened horizontal adduction
+    const px = prop === 'cable_front_side' ? joints.shoulder.x + 62 : joints.shoulder.x - 46;
     const py = joints.shoulder.y - 2;
     joints.pulleyPt = { x: px, y: py };
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (prop === 'cable_high_front') {
-    const px = 326;
-    const py = 34;
+    let px = 326;
+    let py = 34;
+    if (exercise && exercise.pulley) {
+      px = exercise.pulley.mode === 'overhead_mid' ? joints.shoulder.x - 8 : (exercise.pulley.x ?? px);
+      py = exercise.pulley.mode === 'shoulder_y' ? joints.shoulder.y : (exercise.pulley.y ?? py);
+    }
     joints.pulleyPt = { x: px, y: py };
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
@@ -475,18 +492,34 @@ function renderProps(layer, prop, joints) {
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (prop === 'cable_low_hip') {
-    // Low pulley on the opposite side near the feet (frontal-plane cable lateral raise)
-    const px = joints.ankle.x + 8;
-    const py = gY - 8;
+    // Hip-height far pulley (frontal-plane cable lateral raise: peaks in lengthened position)
+    const px = Math.min(342, joints.ankle.x + 92);
+    const py = joints.hip.y;
+    joints.pulleyPt = { x: px, y: py };
+    layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
+    layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
+  } else if (prop === 'cable_low_behind') {
+    // Low pulley behind body (Bayesian curl: peaks in lengthened position)
+    const px = Math.max(18, joints.hip.x - 86);
+    const py = gY - 12;
     joints.pulleyPt = { x: px, y: py };
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (prop === 'cable_crunch_rig') {
-    const px = joints.knee.x + 56;
+    // Overhead pulley directly above kneeling torso so moment arm increases with spinal flexion
+    const px = joints.hip.x + 8;
     const py = 22;
     joints.pulleyPt = { x: px, y: py };
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
+  } else if (prop === 'ab_wheel') {
+    layer.appendChild(el('circle', { cx: joints.hand.x, cy: Math.min(gY - 10, joints.hand.y + 4), r: 10, fill: 'rgba(148,163,184,0.2)', stroke: metal, 'stroke-width': 2.5 }));
+    layer.appendChild(el('circle', { cx: joints.hand.x, cy: Math.min(gY - 10, joints.hand.y + 4), r: 3.5, fill: '#FF6A1A' }));
+  } else if (prop === 'ankle_hold') {
+    layer.appendChild(el('rect', { x: joints.ankle.x - 16, y: joints.ankle.y - 12, width: 24, height: 10, rx: 4, fill: '#FF6A1A', 'fill-opacity': 0.8, stroke: '#FED7AA', 'stroke-width': 1.5 }));
+  } else if (prop === 'back_ext_bench') {
+    layer.appendChild(el('rect', { x: joints.hip.x - 18, y: joints.hip.y + 6, width: 32, height: 12, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
+    layer.appendChild(el('line', { x1: joints.hip.x - 2, y1: joints.hip.y + 18, x2: joints.ankle.x, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
   } else if (prop === 'pullup_bar') {
     layer.appendChild(el('line', { x1: 90, y1: joints.wrist.y - 2, x2: 270, y2: joints.wrist.y - 2, stroke: metal, 'stroke-width': 5, 'stroke-linecap': 'round' }));
     layer.appendChild(el('line', { x1: 102, y1: 10, x2: 102, y2: joints.wrist.y - 2, stroke: benchStroke, 'stroke-width': 4 }));
@@ -521,7 +554,9 @@ function renderProps(layer, prop, joints) {
 function renderForceVector(layer, exercise, joints) {
   if (!exercise) return;
   let origin = joints.hand;
-  if (exercise.prop === 'flat_bench_bar' || exercise.prop === 'standing_barbell' || exercise.prop === 'hinge_barbell' || exercise.prop === 'rdl_barbell') {
+  if (exercise.forceOrigin === 'com') {
+    origin = lerpPt(joints.hip, joints.shoulder, 0.45);
+  } else if (exercise.prop === 'flat_bench_bar' || exercise.prop === 'standing_barbell' || exercise.prop === 'hinge_barbell' || exercise.prop === 'rdl_barbell') {
     origin = lerpPt(joints.wrist, joints.hand, 0.25);
   } else if (exercise.prop === 'squat_barbell' || exercise.prop === 'calf_step') {
     origin = add(joints.shoulder, joints.dirs.upperAnt, -6);
@@ -635,7 +670,7 @@ export function renderSkeletonScene(svgEl, options) {
   // Layer 1: Equipment props
   const propLayer = el('g', { class: 'layer-props' });
   if (mode === 'exercise' && exercise) {
-    renderProps(propLayer, exercise.prop, joints);
+    renderProps(propLayer, exercise.prop, joints, exercise);
   }
   svgEl.appendChild(propLayer);
 

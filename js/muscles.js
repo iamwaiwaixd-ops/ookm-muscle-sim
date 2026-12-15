@@ -118,7 +118,7 @@ export const MUSCLES = [
   {
     id: 'upper_back',
     region: 'upper',
-    name: { zh: '上背', en: 'Upper Back' },
+    name: { zh: '斜方／上背', en: 'Traps / Upper Back' },
     anatomical: { zh: '斜方肌中下束／菱形肌', en: 'Mid Traps & Rhomboids' },
     joints: ['shoulder', 'spine'],
     computeNorm: upperNorm('upper_back'),
