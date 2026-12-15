@@ -427,7 +427,11 @@ function renderProps(layer, prop, joints, exercise = null) {
     layer.appendChild(el('line', { x1: sx + 28, y1: sy + 11, x2: sx + 28, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
     if (prop === 'leg_ext_machine') {
       layer.appendChild(el('rect', { x: sx - 4, y: sy - 56, width: 10, height: 58, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
-      const padPt = add(joints.ankle, joints.dirs.shinFront, 6);
+      // Machine pivot aligned with knee + lever arm + anterior lower-shin roller pad
+      const shinPadCenter = lerpPt(joints.knee, joints.ankle, 0.82);
+      const padPt = add(shinPadCenter, joints.dirs.shinFront, 7);
+      layer.appendChild(el('line', { x1: joints.knee.x, y1: joints.knee.y, x2: padPt.x, y2: padPt.y, stroke: metal, 'stroke-width': 3.5, 'stroke-linecap': 'round', opacity: 0.75 }));
+      layer.appendChild(el('circle', { cx: joints.knee.x, cy: joints.knee.y, r: 6.5, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
       layer.appendChild(el('circle', { cx: padPt.x, cy: padPt.y, r: 7, fill: '#FF6A1A', 'fill-opacity': 0.85, stroke: '#FED7AA', 'stroke-width': 1.5 }));
     }
     if (prop === 'pulldown_machine') {
@@ -462,10 +466,25 @@ function renderProps(layer, prop, joints, exercise = null) {
       layer.appendChild(el('rect', { x: sx - 4, y: sy - 54, width: 10, height: 56, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
       layer.appendChild(el('line', { x1: joints.toe.x + 8, y1: joints.toe.y - 26, x2: joints.toe.x + 2, y2: joints.toe.y + 18, stroke: metal, 'stroke-width': 6, 'stroke-linecap': 'round' }));
     }
+  } else if (prop === 'cable_high_rear') {
+    // High-to-low cable fly pulley: high above & behind shoulder so cable pulls diagonally down-inward
+    const px = Math.max(24, joints.shoulder.x - 58);
+    const py = 26;
+    joints.pulleyPt = { x: px, y: py };
+    layer.appendChild(el('rect', { x: px - 6, y: 18, width: 10, height: gY - 18, rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5, opacity: 0.75 }));
+    layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2.2, 'stroke-dasharray': '4 3', opacity: 0.85 }));
+    layer.appendChild(el('circle', { cx: px, cy: py, r: 6.5, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (prop === 'cable_rear' || prop === 'cable_front_side') {
     // Front-side pulley places peak moment arm at shortened horizontal adduction
     const px = prop === 'cable_front_side' ? joints.shoulder.x + 62 : joints.shoulder.x - 46;
     const py = joints.shoulder.y - 2;
+    joints.pulleyPt = { x: px, y: py };
+    layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
+    layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
+  } else if (prop === 'cable_high_fly') {
+    // High pulley slightly behind/above shoulder for high-to-low cable fly (peaks in shortened downward squeeze)
+    const px = joints.shoulder.x - 22;
+    const py = 26;
     joints.pulleyPt = { x: px, y: py };
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
@@ -518,8 +537,15 @@ function renderProps(layer, prop, joints, exercise = null) {
   } else if (prop === 'ankle_hold') {
     layer.appendChild(el('rect', { x: joints.ankle.x - 16, y: joints.ankle.y - 12, width: 24, height: 10, rx: 4, fill: '#FF6A1A', 'fill-opacity': 0.8, stroke: '#FED7AA', 'stroke-width': 1.5 }));
   } else if (prop === 'back_ext_bench') {
-    layer.appendChild(el('rect', { x: joints.hip.x - 18, y: joints.hip.y + 6, width: 32, height: 12, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
-    layer.appendChild(el('line', { x1: joints.hip.x - 2, y1: joints.hip.y + 18, x2: joints.ankle.x, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
+    // 45-degree Roman chair: base rail, angled 45° frame, ankle roller, anterior thigh/hip pad
+    const footX = joints.ankle.x;
+    const padX = joints.hip.x + 4;
+    const padY = joints.hip.y + 8;
+    layer.appendChild(el('line', { x1: footX - 20, y1: gY - 2, x2: padX + 26, y2: gY - 2, stroke: benchStroke, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: footX - 6, y1: gY - 4, x2: padX, y2: padY + 6, stroke: metal, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: padX, y1: padY + 6, x2: padX + 18, y2: gY - 2, stroke: benchStroke, 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('rect', { x: padX - 14, y: padY - 4, width: 28, height: 12, rx: 5, fill: benchColor, stroke: '#64748B', 'stroke-width': 1.5 }));
+    layer.appendChild(el('circle', { cx: joints.ankle.x - 6, cy: joints.ankle.y - 6, r: 6.5, fill: '#FF6A1A', 'fill-opacity': 0.85, stroke: '#FED7AA', 'stroke-width': 1.5 }));
   } else if (prop === 'pullup_bar') {
     layer.appendChild(el('line', { x1: 90, y1: joints.wrist.y - 2, x2: 270, y2: joints.wrist.y - 2, stroke: metal, 'stroke-width': 5, 'stroke-linecap': 'round' }));
     layer.appendChild(el('line', { x1: 102, y1: 10, x2: 102, y2: joints.wrist.y - 2, stroke: benchStroke, 'stroke-width': 4 }));
@@ -614,9 +640,249 @@ function renderForceVector(layer, exercise, joints) {
 }
 
 /**
- * Main render function: updates the entire 2D side-view SVG scene cleanly.
+ * Dedicated full-size Frontal-Plane Skeleton renderer for lateral raises
+ * (clear abduction trajectory, single-arm vs bilateral distinction, opposite-side cable pulley).
+ */
+function renderFrontalSkeletonScene(svgEl, options) {
+  const { pose, muscleEval, exercise, targetMuscleId, showForceVector, showAngles, isPeakTension } = options;
+  const gY = 312;
+  const benchColor = '#1E293B';
+  const benchStroke = '#334155';
+  const metal = '#64748B';
+  const cableColor = '#38BDF8';
+  const boneStroke = '#CBD5E1';
+  const boneShadow = '#1E293B';
+
+  svgEl.innerHTML = '';
+  const defs = el('defs');
+  const pattern = el('pattern', { id: 'ookmGrid', width: 24, height: 24, patternUnits: 'userSpaceOnUse' });
+  pattern.appendChild(el('path', { d: 'M 24 0 L 0 0 0 24', fill: 'none', stroke: 'rgba(148, 163, 184, 0.08)', 'stroke-width': 1 }));
+  defs.appendChild(pattern);
+  svgEl.appendChild(defs);
+
+  svgEl.appendChild(el('rect', { width: 360, height: 360, fill: 'url(#ookmGrid)' }));
+  svgEl.appendChild(el('line', { x1: 16, y1: gY, x2: 344, y2: gY, stroke: 'rgba(148, 163, 184, 0.28)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+
+  const leanDeg = exercise.leanDeg || 0; // +deg leans torso right (toward working side)
+  const leanRad = leanDeg * DEG;
+  const up = { x: Math.sin(leanRad), y: -Math.cos(leanRad) };
+  const right = { x: Math.cos(leanRad), y: Math.sin(leanRad) };
+
+  // Feet planted symmetrically on ground; pelvis center shifted by lean
+  const baseX = exercise.prop === 'cable_low_hip' ? 198 : exercise.prop === 'rack_lean_db' ? 168 : 180;
+  const footL = { x: baseX - 24, y: gY - 2 };
+  const footR = { x: baseX + 24, y: gY - 2 };
+  const ankleL = { x: footL.x, y: gY - 6 };
+  const ankleR = { x: footR.x, y: gY - 6 };
+
+  const hipMid = { x: baseX + Math.sin(leanRad) * 28, y: gY - 118 };
+  const hipL = add(hipMid, right, -16);
+  const hipR = add(hipMid, right, 16);
+  const kneeL = lerpPt(hipL, ankleL, 0.5);
+  const kneeR = lerpPt(hipR, ankleR, 0.5);
+
+  const shoulderMid = add(hipMid, up, 74);
+  const shL = add(shoulderMid, right, -25);
+  const shR = add(shoulderMid, right, 25); // working side (right on screen)
+  const neckTop = add(shoulderMid, up, 13);
+  const head = add(neckTop, up, 13);
+
+  const drawBone = (layer, a, b, w = 7, col = boneStroke) => {
+    layer.appendChild(el('line', { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1), stroke: boneShadow, 'stroke-width': w + 3, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1), stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }));
+  };
+
+  // Compute arm joints: angle 0 = hanging down along torso (-up), +90 = abducted out to side (+right)
+  const armChain = (sh, sideSign, abdDeg, elbowDeg = 12) => {
+    const aRad = abdDeg * DEG;
+    const dUpper = {
+      x: -up.x * Math.cos(aRad) + sideSign * right.x * Math.sin(aRad),
+      y: -up.y * Math.cos(aRad) + sideSign * right.y * Math.sin(aRad),
+    };
+    const elPt = add(sh, dUpper, 48);
+    // Slight soft elbow bend inward/upward
+    const fRad = (abdDeg + elbowDeg * 0.35) * DEG;
+    const dFore = {
+      x: -up.x * Math.cos(fRad) + sideSign * right.x * Math.sin(fRad),
+      y: -up.y * Math.cos(fRad) + sideSign * right.y * Math.sin(fRad),
+    };
+    const wrPt = add(elPt, dFore, 42);
+    const haPt = add(wrPt, dFore, 9);
+    return { sh, el: elPt, wr: wrPt, ha: haPt, dUpper };
+  };
+
+  const singleArm = !!exercise.singleArm;
+  const workAbd = pose.shoulder || 0;
+  const workArm = armChain(shR, 1, workAbd, pose.elbow || 14);
+  let nonWorkArm;
+  if (singleArm) {
+    if (exercise.prop === 'rack_lean_db') {
+      // Non-working left hand reaches out to grip vertical rack post
+      const postX = baseX - 66;
+      const gripPt = { x: postX, y: shL.y + 8 };
+      const elL = lerpPt(shL, gripPt, 0.52);
+      nonWorkArm = { sh: shL, el: elL, wr: gripPt, ha: gripPt };
+    } else {
+      // Non-working left arm hangs relaxed at the side (unhighlighted)
+      nonWorkArm = armChain(shL, -1, 6, 8);
+    }
+  } else {
+    nonWorkArm = armChain(shL, -1, workAbd, pose.elbow || 14);
+  }
+
+  // Layer 1: Props (cable stack / rack post)
+  const propLayer = el('g', { class: 'layer-props' });
+  let pulleyPt = null;
+  if (exercise.prop === 'cable_low_hip') {
+    // Opposite-side (left) cable column & hip-height pulley; cable crosses body to working right hand
+    const colX = 48;
+    const py = hipMid.y + 8;
+    pulleyPt = { x: colX + 8, y: py };
+    propLayer.appendChild(el('rect', { x: colX - 6, y: 42, width: 12, height: gY - 42, rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
+    propLayer.appendChild(el('circle', { cx: pulleyPt.x, cy: pulleyPt.y, r: 6.5, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
+  } else if (exercise.prop === 'rack_lean_db') {
+    const postX = baseX - 66;
+    propLayer.appendChild(el('rect', { x: postX - 4, y: 36, width: 8, height: gY - 36, rx: 2, fill: benchColor, stroke: metal, 'stroke-width': 1.5 }));
+  }
+  svgEl.appendChild(propLayer);
+
+  // Layer 2: Front-view Body & Skeleton
+  const bodyLayer = el('g', { class: 'layer-body' });
+
+  // Torso trapezoid (shoulders -> waist -> pelvis)
+  const wL = add(lerpPt(hipMid, shoulderMid, 0.25), right, -16);
+  const wR = add(lerpPt(hipMid, shoulderMid, 0.25), right, 16);
+  bodyLayer.appendChild(el('path', {
+    d: `M ${shL.x.toFixed(1)} ${shL.y.toFixed(1)} L ${shR.x.toFixed(1)} ${shR.y.toFixed(1)} L ${wR.x.toFixed(1)} ${wR.y.toFixed(1)} L ${wL.x.toFixed(1)} ${wL.y.toFixed(1)} Z`,
+    fill: 'rgba(30, 41, 59, 0.65)', stroke: 'rgba(148, 163, 184, 0.35)', 'stroke-width': 1.5, 'stroke-linejoin': 'round',
+  }));
+  // Pelvis
+  bodyLayer.appendChild(el('path', {
+    d: `M ${wL.x.toFixed(1)} ${wL.y.toFixed(1)} L ${wR.x.toFixed(1)} ${wR.y.toFixed(1)} L ${hipR.x.toFixed(1)} ${hipR.y.toFixed(1)} L ${hipL.x.toFixed(1)} ${hipL.y.toFixed(1)} Z`,
+    fill: 'rgba(30, 58, 95, 0.65)', stroke: 'rgba(125, 211, 252, 0.42)', 'stroke-width': 1.5, 'stroke-linejoin': 'round',
+  }));
+
+  // Spine, shoulders, hips, legs
+  drawBone(bodyLayer, hipMid, shoulderMid, 6.5);
+  drawBone(bodyLayer, shL, shR, 6.5);
+  drawBone(bodyLayer, hipL, hipR, 6.5, '#93C5FD');
+  drawBone(bodyLayer, shoulderMid, neckTop, 5);
+  drawBone(bodyLayer, hipL, kneeL, 7.5); drawBone(bodyLayer, kneeL, ankleL, 6.5); drawBone(bodyLayer, ankleL, { x: footL.x - 10, y: footL.y }, 5);
+  drawBone(bodyLayer, hipR, kneeR, 7.5); drawBone(bodyLayer, kneeR, ankleR, 6.5); drawBone(bodyLayer, ankleR, { x: footR.x + 10, y: footR.y }, 5);
+
+  // Head (front view)
+  bodyLayer.appendChild(el('circle', { cx: head.x.toFixed(1), cy: head.y.toFixed(1), r: SEG.headR, fill: '#1E293B', stroke: boneStroke, 'stroke-width': 2.5 }));
+  bodyLayer.appendChild(el('circle', { cx: (head.x - 4).toFixed(1), cy: (head.y - 2).toFixed(1), r: 1.5, fill: '#94A3B8' }));
+  bodyLayer.appendChild(el('circle', { cx: (head.x + 4).toFixed(1), cy: (head.y - 2).toFixed(1), r: 1.5, fill: '#94A3B8' }));
+
+  // Non-working arm (dimmer if singleArm so focus is unmistakably on working side)
+  const nonWorkLayer = el('g', { opacity: singleArm ? 0.52 : 1 });
+  drawBone(nonWorkLayer, nonWorkArm.sh, nonWorkArm.el, 6.5);
+  drawBone(nonWorkLayer, nonWorkArm.el, nonWorkArm.wr, 5.5);
+  drawBone(nonWorkLayer, nonWorkArm.wr, nonWorkArm.ha, 4.5);
+  bodyLayer.appendChild(nonWorkLayer);
+
+  // Working arm (drawn on top)
+  drawBone(bodyLayer, workArm.sh, workArm.el, 6.8);
+  drawBone(bodyLayer, workArm.el, workArm.wr, 5.8);
+  drawBone(bodyLayer, workArm.wr, workArm.ha, 4.5);
+
+  // Cable line drawn in front of torso/hips so cross-body pull is crystal clear
+  if (pulleyPt) {
+    bodyLayer.appendChild(el('line', {
+      x1: pulleyPt.x.toFixed(1), y1: pulleyPt.y.toFixed(1),
+      x2: workArm.ha.x.toFixed(1), y2: workArm.ha.y.toFixed(1),
+      stroke: cableColor, 'stroke-width': 2.2, 'stroke-dasharray': '4 3', opacity: 0.9,
+    }));
+  }
+
+  // Hand weights (dumbbells)
+  if (exercise.prop === 'standing_db' || exercise.prop === 'rack_lean_db') {
+    const drawDb = (pt) => {
+      bodyLayer.appendChild(el('circle', { cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: 9, fill: 'rgba(255,106,26,0.22)', stroke: '#FB923C', 'stroke-width': 2 }));
+      bodyLayer.appendChild(el('circle', { cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: 3.5, fill: '#F8FAFC' }));
+    };
+    drawDb(workArm.ha);
+    if (!singleArm) drawDb(nonWorkArm.ha);
+  }
+  svgEl.appendChild(bodyLayer);
+
+  // Layer 3: Highlighted Middle Deltoid muscle belly (ONLY working side if singleArm!)
+  const muscleLayer = el('g', { class: 'layer-muscles' });
+  const evalData = muscleEval[targetMuscleId || 'side_delt'];
+  if (evalData) {
+    const palette = STATE_COLORS[evalData.state] || STATE_COLORS.isometric;
+    const drawSideDelt = (arm, sideSign) => {
+      const origin = add(add(arm.sh, up, 5), right, -sideSign * 5);
+      const insert = lerpPt(arm.sh, arm.el, 0.48);
+      const { path, fibers } = buildMuscleBellyPath(origin, insert, sideSign, 13, evalData.norm);
+      if (!path) return;
+      const g = el('g', { class: 'muscle-shape', 'data-muscle': targetMuscleId || 'side_delt' });
+      const belly = el('path', {
+        d: path, fill: palette.fill, 'fill-opacity': 0.92,
+        stroke: palette.stroke, 'stroke-width': isPeakTension ? 2.4 : 1.8,
+      });
+      if (palette.glow !== 'none') belly.style.filter = `drop-shadow(0 0 6px ${palette.glow})`;
+      g.appendChild(belly);
+      for (const fPath of fibers) {
+        g.appendChild(el('path', { d: fPath, fill: 'none', stroke: palette.fiber, 'stroke-width': 1.2, 'stroke-linecap': 'round' }));
+      }
+      g.appendChild(el('circle', { cx: origin.x.toFixed(1), cy: origin.y.toFixed(1), r: 3, fill: '#F8FAFC', stroke: '#0F172A', 'stroke-width': 1.2 }));
+      g.appendChild(el('circle', { cx: insert.x.toFixed(1), cy: insert.y.toFixed(1), r: 3, fill: '#F8FAFC', stroke: '#0F172A', 'stroke-width': 1.2 }));
+      muscleLayer.appendChild(g);
+    };
+    drawSideDelt(workArm, 1);
+    if (!singleArm) drawSideDelt(nonWorkArm, -1);
+  }
+  svgEl.appendChild(muscleLayer);
+
+  // Layer 4: Joint dots + angle label
+  const jointLayer = el('g', { class: 'layer-joints' });
+  for (const pt of [shR, workArm.el, workArm.wr]) {
+    jointLayer.appendChild(el('circle', { cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: 3.6, fill: '#0F172A', stroke: '#FF6A1A', 'stroke-width': 1.8 }));
+  }
+  if (showAngles) {
+    const lbl = el('text', {
+      x: (shR.x + 14).toFixed(1), y: (shR.y - 12).toFixed(1),
+      fill: '#F8FAFC', 'font-size': '10.5', 'font-weight': '800',
+      'font-family': 'system-ui, -apple-system, sans-serif',
+      'paint-order': 'stroke', stroke: '#0B1324', 'stroke-width': 3,
+    });
+    lbl.textContent = `${Math.round(workAbd)}°`;
+    jointLayer.appendChild(lbl);
+  }
+  svgEl.appendChild(jointLayer);
+
+  // Layer 5: Resistance Force Vector
+  if (showForceVector) {
+    const forceLayer = el('g', { class: 'layer-force' });
+    const drawArrow = (origin, rad, color) => {
+      const len = 42;
+      const tip = { x: origin.x + Math.cos(rad) * len, y: origin.y + Math.sin(rad) * len };
+      const headLen = 8;
+      const p1 = { x: tip.x + Math.cos(rad + Math.PI * 0.82) * headLen, y: tip.y + Math.sin(rad + Math.PI * 0.82) * headLen };
+      const p2 = { x: tip.x + Math.cos(rad - Math.PI * 0.82) * headLen, y: tip.y + Math.sin(rad - Math.PI * 0.82) * headLen };
+      forceLayer.appendChild(el('line', { x1: origin.x.toFixed(1), y1: origin.y.toFixed(1), x2: tip.x.toFixed(1), y2: tip.y.toFixed(1), stroke: color, 'stroke-width': 2.5, 'stroke-linecap': 'round' }));
+      forceLayer.appendChild(el('polygon', { points: `${tip.x.toFixed(1)},${tip.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`, fill: color }));
+    };
+    if (exercise.forceType === 'cable' && pulleyPt) {
+      const rad = Math.atan2(pulleyPt.y - workArm.ha.y, pulleyPt.x - workArm.ha.x);
+      drawArrow(workArm.ha, rad, '#38BDF8');
+    } else {
+      drawArrow(workArm.ha, Math.PI / 2, '#FB923C');
+      if (!singleArm) drawArrow(nonWorkArm.ha, Math.PI / 2, '#FB923C');
+    }
+    svgEl.appendChild(forceLayer);
+  }
+}
+
+/**
+ * Main render function: updates the entire 2D side-view (or frontal-view) SVG scene cleanly.
  */
 export function renderSkeletonScene(svgEl, options) {
+  if (options.mode === 'exercise' && options.exercise && options.exercise.mainView === 'front') {
+    return renderFrontalSkeletonScene(svgEl, options);
+  }
   const {
     pose,
     muscleEval,

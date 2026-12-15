@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ookm-muscle-sim-v6';
+const CACHE_NAME = 'ookm-muscle-sim-v7';
 
 const APP_SHELL = [
   './',
