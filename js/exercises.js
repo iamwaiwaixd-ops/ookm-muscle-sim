@@ -47,6 +47,7 @@ export const EXERCISES = [
   {
     id: 'barbell_bench_press',
     muscleId: 'chest',
+    chest_region: 'mid',
     wger_id: 'wger-73',
     synergists: ['front_delt', 'triceps'],
     position: 'lengthened',
@@ -84,6 +85,7 @@ export const EXERCISES = [
   {
     id: 'pec_deck',
     muscleId: 'chest',
+    chest_region: 'mid',
     wger_id: 'wger-1904',
     synergists: ['front_delt'],
     position: 'mid',
@@ -122,6 +124,7 @@ export const EXERCISES = [
   {
     id: 'cable_fly',
     muscleId: 'chest',
+    chest_region: 'lower',
     wger_id: 'wger-1690',
     synergists: ['front_delt'],
     position: 'lengthened',
@@ -391,6 +394,7 @@ export const EXERCISES = [
   {
     id: 'incline_bench_press_fd',
     muscleId: 'front_delt',
+    chest_region: 'upper',
     wger_id: 'wger-537',
     synergists: ['chest', 'triceps'],
     position: 'lengthened',

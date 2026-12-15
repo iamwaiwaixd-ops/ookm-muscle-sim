@@ -34,6 +34,7 @@ const state = {
   mode: 'exercise', // 'exercise' | 'free'
   selectedMuscleId: 'chest',
   selectedExerciseId: 'barbell_bench_press',
+  chestRegionFilter: 'all', // 'all' | 'upper' | 'mid' | 'lower'
   progress: 0.35, // 0 (longest) -> 1 (shortest)
   isPlaying: true,
   animDir: 1, // +1 concentric, -1 eccentric
@@ -99,10 +100,19 @@ function getProfileBadgeInfo(rp) {
   return { cls: 'rp-overall', key: 'rpOverall' };
 }
 
+function getChestRegionBadgeInfo(cr) {
+  if (cr === 'upper') return { cls: 'cr-upper', key: 'chestUpper' };
+  if (cr === 'mid') return { cls: 'cr-mid', key: 'chestMid' };
+  if (cr === 'lower') return { cls: 'cr-lower', key: 'chestLower' };
+  return null;
+}
+
 function renderDualBadgesHtml(ex) {
   const tp = getTensionBadgeInfo(ex.tension_position);
   const rp = getProfileBadgeInfo(ex.resistance_profile);
-  return `<div class="ex-badges"><span class="pos-badge ${tp.cls}">${t(tp.key)}</span><span class="pos-badge ${rp.cls}">${t(rp.key)}</span></div>`;
+  const cr = getChestRegionBadgeInfo(ex.chest_region);
+  const crHtml = cr ? `<span class="pos-badge ${cr.cls}">${t(cr.key)}</span>` : '';
+  return `<div class="ex-badges">${crHtml}<span class="pos-badge ${tp.cls}">${t(tp.key)}</span><span class="pos-badge ${rp.cls}">${t(rp.key)}</span></div>`;
 }
 
 function getTrainingLogUrl(ex) {
@@ -279,9 +289,55 @@ function renderMusclePills() {
   }
 }
 
+function getVisibleExercisesForCurrentMuscle() {
+  if (state.selectedMuscleId !== 'chest') {
+    return getExercisesByMuscle(state.selectedMuscleId);
+  }
+  const chestList = [
+    ...getExercisesByMuscle('chest'),
+    ...EXERCISES.filter((e) => e.chest_region === 'upper' && e.muscleId !== 'chest'),
+  ];
+  if (state.chestRegionFilter === 'all') return chestList;
+  return chestList.filter((e) => e.chest_region === state.chestRegionFilter);
+}
+
 function renderExerciseCards() {
-  const list = getExercisesByMuscle(state.selectedMuscleId);
+  const list = getVisibleExercisesForCurrentMuscle();
   dom.exerciseList.innerHTML = '';
+
+  if (state.selectedMuscleId === 'chest') {
+    const bar = document.createElement('div');
+    bar.className = 'chest-subfilter-bar';
+    const opts = [
+      { key: 'all', labelKey: 'chestAll' },
+      { key: 'upper', labelKey: 'chestUpper' },
+      { key: 'mid', labelKey: 'chestMid' },
+      { key: 'lower', labelKey: 'chestLower' },
+    ];
+    for (const opt of opts) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `chest-sub-pill${state.chestRegionFilter === opt.key ? ' active' : ''}`;
+      btn.dataset.chestRegion = opt.key;
+      btn.textContent = t(opt.labelKey);
+      btn.addEventListener('click', () => {
+        state.chestRegionFilter = opt.key;
+        const nextList = getVisibleExercisesForCurrentMuscle();
+        if (nextList.length && !nextList.some((e) => e.id === state.selectedExerciseId)) {
+          state.selectedExerciseId = nextList[0].id;
+          state.customPoseOverride = null;
+          state.miniViewOverride = null;
+          resetExercisePlayback(nextList[0]);
+        }
+        renderExerciseCards();
+        renderTeachingCard();
+        syncSlidersToPose();
+        renderFrame(false);
+      });
+      bar.appendChild(btn);
+    }
+    dom.exerciseList.appendChild(bar);
+  }
 
   for (const ex of list) {
     const card = document.createElement('div');

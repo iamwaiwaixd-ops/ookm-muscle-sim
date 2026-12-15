@@ -1402,3 +1402,46 @@ input[type="range"]::-moz-range-thumb {
   max-width: 100%;
   height: auto;
 }
+
+/* Chest Region Sub-Filter & Badges */
+.chest-subfilter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.chest-sub-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+
+.chest-sub-pill.active {
+  color: #fff;
+  background: var(--ookm-orange);
+  border-color: var(--ookm-orange);
+}
+
+.pos-badge.cr-upper {
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+  border-color: rgba(249, 115, 22, 0.45);
+}
+
+.pos-badge.cr-mid {
+  background: rgba(56, 189, 248, 0.2);
+  color: #bae6fd;
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.pos-badge.cr-lower {
+  background: rgba(192, 132, 252, 0.22);
+  color: #e9d5ff;
+  border-color: rgba(192, 132, 252, 0.45);
+}

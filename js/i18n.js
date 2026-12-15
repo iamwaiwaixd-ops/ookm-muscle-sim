@@ -112,6 +112,10 @@ export const STRINGS = {
     curvePeakPrefix: '峰值 ',
     curveXStart: '0% 拉長位',
     curveXEnd: '100% 縮短位',
+    chestAll: '全部胸',
+    chestUpper: '上胸',
+    chestMid: '中胸',
+    chestLower: '下胸',
   },
   en: {
     appTitle: 'OOKM Muscle Sim',
@@ -226,6 +230,10 @@ export const STRINGS = {
     curvePeakPrefix: 'Peak ',
     curveXStart: '0% Lengthened',
     curveXEnd: '100% Shortened',
+    chestAll: 'All Chest',
+    chestUpper: 'Upper',
+    chestMid: 'Mid',
+    chestLower: 'Lower',
   },
 };
 
