@@ -19,6 +19,25 @@
  *   rearLeg   (obj): optional { hip, knee, ankle } for split stance (Bulgarian split squat)
  */
 
+// Shared keyframe definitions ensure 100% identical kinematics across multi-muscle views of the same lift
+const SHARED_KEYFRAMES = {
+  face_pull: [
+    { t: 0, bodyTilt: -4, spine: 0, neck: 0, shoulder: 90, plane: 4, rot: 80, elbow: 6, hip: 4, knee: 10, ankle: 2, scapRetract: -0.85 },
+    { t: 0.5, bodyTilt: -5, spine: 0, neck: 0, shoulder: 89, plane: 50, rot: 45, elbow: 68, hip: 3, knee: 10, ankle: 2, scapRetract: 0.1 },
+    { t: 1, bodyTilt: -6, spine: 0, neck: 0, shoulder: 88, plane: 96, rot: 10, elbow: 120, hip: 2, knee: 10, ankle: 2, scapRetract: 0.95 },
+  ],
+  squat: [
+    { t: 0, bodyTilt: 33, spine: 0, neck: 0, shoulder: 18, plane: 95, rot: 15, elbow: 122, hip: 128, knee: 125, ankle: 30 },
+    { t: 0.5, bodyTilt: 22, spine: 0, neck: 0, shoulder: 18, plane: 95, rot: 15, elbow: 122, hip: 68, knee: 66, ankle: 20 },
+    { t: 1, bodyTilt: 4, spine: 0, neck: 0, shoulder: 18, plane: 95, rot: 15, elbow: 122, hip: 8, knee: 6, ankle: 2 },
+  ],
+  rdl: [
+    { t: 0, bodyTilt: 52, spine: 0, neck: 0, shoulder: 38, elbow: 4, hip: 75, knee: 18, ankle: -5 },
+    { t: 0.5, bodyTilt: 28, spine: 0, neck: 0, shoulder: 21, elbow: 4, hip: 41, knee: 12, ankle: -1 },
+    { t: 1, bodyTilt: 2, spine: 0, neck: 0, shoulder: 11, elbow: 4, hip: 5, knee: 6, ankle: 3 },
+  ],
+};
+
 export const EXERCISES = [
   // =========================================================================
   // 1. CHEST 胸
@@ -37,9 +56,9 @@ export const EXERCISES = [
     planeView: 'top',
     peakRange: [0.68, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 10, spine: 0, shoulder: 86, plane: 100, rot: 90, elbow: 22, hip: 12, knee: 12, ankle: 5 },
-      { t: 0.5, bodyTilt: 10, spine: 0, shoulder: 86, plane: 52, rot: 90, elbow: 22, hip: 12, knee: 12, ankle: 5 },
-      { t: 1, bodyTilt: 10, spine: 0, shoulder: 86, plane: 8, rot: 90, elbow: 20, hip: 12, knee: 12, ankle: 5 },
+      { t: 0, bodyTilt: 10, spine: 0, shoulder: 86, plane: 100, rot: 90, elbow: 22, hip: 12, knee: 12, ankle: 10 },
+      { t: 0.5, bodyTilt: 10, spine: 0, shoulder: 86, plane: 52, rot: 90, elbow: 22, hip: 12, knee: 12, ankle: 10 },
+      { t: 1, bodyTilt: 10, spine: 0, shoulder: 86, plane: 8, rot: 90, elbow: 20, hip: 12, knee: 12, ankle: 10 },
     ],
     notes: {
       zh: {
@@ -69,11 +88,12 @@ export const EXERCISES = [
     forceType: 'gravity',
     forceAngleDeg: 90,
     planeView: 'top',
+    startAt: 1,
     peakRange: [0.28, 0.68],
     keyframes: [
-      { t: 0, bodyTilt: -90, spine: -8, shoulder: 62, plane: 120, rot: 104, elbow: 115, hip: -15, knee: 75, ankle: 0 },
-      { t: 0.5, bodyTilt: -90, spine: -8, shoulder: 76, plane: 66, rot: 96, elbow: 62, hip: -15, knee: 75, ankle: 0 },
-      { t: 1, bodyTilt: -90, spine: -8, shoulder: 88, plane: 24, rot: 90, elbow: 5, hip: -15, knee: 75, ankle: 0 },
+      { t: 0, bodyTilt: -90, spine: -6, shoulder: 62, plane: 120, rot: 104, elbow: 115, hip: -15, knee: 75, ankle: 0 },
+      { t: 0.5, bodyTilt: -90, spine: -6, shoulder: 76, plane: 66, rot: 96, elbow: 62, hip: -15, knee: 75, ankle: 0 },
+      { t: 1, bodyTilt: -90, spine: -6, shoulder: 88, plane: 24, rot: 90, elbow: 5, hip: -15, knee: 75, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -104,11 +124,12 @@ export const EXERCISES = [
     forceType: 'gravity',
     forceAngleDeg: 90,
     planeView: 'top',
+    startAt: 1,
     peakRange: [0.0, 0.38],
     keyframes: [
-      { t: 0, bodyTilt: -90, spine: -8, shoulder: 88, plane: 82, rot: 90, elbow: 26, hip: -15, knee: 75, ankle: 0 },
-      { t: 0.5, bodyTilt: -90, spine: -8, shoulder: 89, plane: 46, rot: 90, elbow: 22, hip: -15, knee: 75, ankle: 0 },
-      { t: 1, bodyTilt: -90, spine: -8, shoulder: 90, plane: 14, rot: 90, elbow: 18, hip: -15, knee: 75, ankle: 0 },
+      { t: 0, bodyTilt: -90, spine: -6, shoulder: 88, plane: 82, rot: 90, elbow: 26, hip: -15, knee: 75, ankle: 0 },
+      { t: 0.5, bodyTilt: -90, spine: -6, shoulder: 89, plane: 46, rot: 90, elbow: 22, hip: -15, knee: 75, ankle: 0 },
+      { t: 1, bodyTilt: -90, spine: -6, shoulder: 90, plane: 14, rot: 90, elbow: 18, hip: -15, knee: 75, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -143,9 +164,9 @@ export const EXERCISES = [
     forceAngleDeg: -38, // cable pulls up and forward
     peakRange: [0.65, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 24, spine: 2, shoulder: 128, elbow: 14, hip: 28, knee: 15, ankle: 8 },
-      { t: 0.5, bodyTilt: 24, spine: 2, shoulder: 52, elbow: 14, hip: 28, knee: 15, ankle: 8 },
-      { t: 1, bodyTilt: 24, spine: 0, shoulder: -28, elbow: 12, hip: 28, knee: 15, ankle: 8 },
+      { t: 0, bodyTilt: 22, spine: 0, shoulder: 116, elbow: 12, hip: 30, knee: 16, ankle: 8 },
+      { t: 0.5, bodyTilt: 22, spine: 0, shoulder: 52, elbow: 12, hip: 30, knee: 16, ankle: 8 },
+      { t: 1, bodyTilt: 22, spine: 0, shoulder: -10, elbow: 10, hip: 30, knee: 16, ankle: 8 },
     ],
     notes: {
       zh: {
@@ -174,11 +195,12 @@ export const EXERCISES = [
     prop: 'pulldown_machine',
     forceType: 'cable',
     forceAngleDeg: -90, // vertical cable upward
+    planeView: 'front',
     peakRange: [0.30, 0.68],
     keyframes: [
-      { t: 0, bodyTilt: -8, spine: -4, shoulder: 168, elbow: 10, hip: 82, knee: 90, ankle: 0 },
-      { t: 0.5, bodyTilt: -10, spine: -4, shoulder: 82, elbow: 75, hip: 80, knee: 90, ankle: 0 },
-      { t: 1, bodyTilt: -12, spine: -6, shoulder: 6, elbow: 120, hip: 78, knee: 90, ankle: 0 },
+      { t: 0, bodyTilt: -6, spine: -2, shoulder: 166, plane: 60, rot: 20, elbow: 8, hip: 84, knee: 90, ankle: 0 },
+      { t: 0.5, bodyTilt: -10, spine: -3, shoulder: 92, plane: 65, rot: 12, elbow: 74, hip: 80, knee: 90, ankle: 0 },
+      { t: 1, bodyTilt: -12, spine: -4, shoulder: 24, plane: 55, rot: 5, elbow: 124, hip: 78, knee: 90, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -209,9 +231,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.0, 0.40],
     keyframes: [
-      { t: 0, bodyTilt: 66, spine: 4, shoulder: 92, elbow: 8, hip: 64, knee: 22, ankle: 12, scapRetract: -0.7 },
-      { t: 0.5, bodyTilt: 66, spine: 2, shoulder: 36, elbow: 62, hip: 64, knee: 22, ankle: 12, scapRetract: 0.1 },
-      { t: 1, bodyTilt: 66, spine: 0, shoulder: -22, elbow: 108, hip: 64, knee: 22, ankle: 12, scapRetract: 0.8 },
+      { t: 0, bodyTilt: 58, spine: 0, shoulder: 72, elbow: 8, hip: 72, knee: 22, ankle: 8, scapRetract: -0.65 },
+      { t: 0.5, bodyTilt: 58, spine: 0, shoulder: 24, elbow: 54, hip: 72, knee: 22, ankle: 8, scapRetract: 0.1 },
+      { t: 1, bodyTilt: 58, spine: 0, shoulder: -24, elbow: 92, hip: 72, knee: 22, ankle: 8, scapRetract: 0.8 },
     ],
     notes: {
       zh: {
@@ -246,11 +268,7 @@ export const EXERCISES = [
     forceAngleDeg: -6, // pulls straight forward horizontally
     planeView: 'top',
     peakRange: [0.68, 1.0],
-    keyframes: [
-      { t: 0, bodyTilt: -4, spine: 2, shoulder: 90, plane: 0, rot: 80, elbow: 6, hip: 6, knee: 10, ankle: 4, scapRetract: -0.9 },
-      { t: 0.5, bodyTilt: -6, spine: 0, shoulder: 89, plane: 50, rot: 45, elbow: 68, hip: 6, knee: 10, ankle: 4, scapRetract: 0.1 },
-      { t: 1, bodyTilt: -8, spine: -2, shoulder: 88, plane: 96, rot: 8, elbow: 120, hip: 6, knee: 10, ankle: 4, scapRetract: 1.0 },
-    ],
+    keyframes: SHARED_KEYFRAMES.face_pull,
     notes: {
       zh: {
         summary: '手肘全程維持肩高，雙臂由前方向兩側水平外展，配合肩外旋把雙手拉到耳側，同時肩胛大幅後收；水平纜繩在收縮終點（最短位）仍維持拉力，精準訓練中下斜方肌與菱形肌。',
@@ -281,9 +299,9 @@ export const EXERCISES = [
     forceAngleDeg: 0, // horizontal front cable
     peakRange: [0.30, 0.72],
     keyframes: [
-      { t: 0, bodyTilt: 14, spine: 8, shoulder: 88, elbow: 10, hip: 96, knee: 24, ankle: 5, scapRetract: -0.85 },
-      { t: 0.5, bodyTilt: 2, spine: 2, shoulder: 26, elbow: 64, hip: 92, knee: 24, ankle: 5, scapRetract: 0.05 },
-      { t: 1, bodyTilt: -6, spine: -4, shoulder: -34, elbow: 112, hip: 86, knee: 24, ankle: 5, scapRetract: 0.9 },
+      { t: 0, bodyTilt: 10, spine: 4, shoulder: 86, elbow: 8, hip: 102, knee: 22, ankle: 0, scapRetract: -0.85 },
+      { t: 0.5, bodyTilt: 3, spine: 0, shoulder: 26, elbow: 62, hip: 95, knee: 22, ankle: 0, scapRetract: 0.05 },
+      { t: 1, bodyTilt: -4, spine: -2, shoulder: -34, elbow: 112, hip: 88, knee: 22, ankle: 0, scapRetract: 0.9 },
     ],
     notes: {
       zh: {
@@ -314,9 +332,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.0, 0.42],
     keyframes: [
-      { t: 0, bodyTilt: 58, spine: 4, shoulder: 64, elbow: 8, hip: 68, knee: 24, ankle: 12, scapRetract: -0.8 },
-      { t: 0.5, bodyTilt: 58, spine: 2, shoulder: 12, elbow: 66, hip: 68, knee: 24, ankle: 12, scapRetract: 0.1 },
-      { t: 1, bodyTilt: 58, spine: -2, shoulder: -38, elbow: 114, hip: 68, knee: 24, ankle: 12, scapRetract: 0.9 },
+      { t: 0, bodyTilt: 54, spine: 0, shoulder: 45, elbow: 6, hip: 80, knee: 22, ankle: -4, scapRetract: -0.8 },
+      { t: 0.5, bodyTilt: 54, spine: 0, shoulder: 6, elbow: 60, hip: 80, knee: 22, ankle: -4, scapRetract: 0.1 },
+      { t: 1, bodyTilt: 54, spine: 0, shoulder: -36, elbow: 110, hip: 80, knee: 22, ankle: -4, scapRetract: 0.9 },
     ],
     notes: {
       zh: {
@@ -351,9 +369,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.68, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: 0, shoulder: 4, elbow: 14, hip: 4, knee: 8, ankle: 4 },
-      { t: 0.5, bodyTilt: 0, spine: 0, shoulder: 52, elbow: 14, hip: 4, knee: 8, ankle: 4 },
-      { t: 1, bodyTilt: 0, spine: 0, shoulder: 102, elbow: 14, hip: 4, knee: 8, ankle: 4 },
+      { t: 0, bodyTilt: 0, spine: 0, shoulder: 6, elbow: 14, hip: 4, knee: 8, ankle: 4 },
+      { t: 0.5, bodyTilt: 0, spine: 0, shoulder: 50, elbow: 14, hip: 4, knee: 8, ankle: 4 },
+      { t: 1, bodyTilt: 0, spine: 0, shoulder: 95, elbow: 14, hip: 4, knee: 8, ankle: 4 },
     ],
     notes: {
       zh: {
@@ -382,11 +400,12 @@ export const EXERCISES = [
     prop: 'standing_barbell',
     forceType: 'gravity',
     forceAngleDeg: 90,
+    planeView: 'front',
     peakRange: [0.25, 0.65],
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: -3, shoulder: 42, elbow: 122, hip: 4, knee: 8, ankle: 4 },
-      { t: 0.5, bodyTilt: 0, spine: -2, shoulder: 110, elbow: 64, hip: 4, knee: 8, ankle: 4 },
-      { t: 1, bodyTilt: 0, spine: 0, shoulder: 175, elbow: 6, hip: 4, knee: 8, ankle: 4 },
+      { t: 0, bodyTilt: -3, spine: -2, shoulder: 38, plane: 35, rot: 10, elbow: 138, hip: 1, knee: 6, ankle: 2 },
+      { t: 0.5, bodyTilt: -2, spine: -2, shoulder: 104, plane: 35, rot: 12, elbow: 78, hip: 2, knee: 6, ankle: 2 },
+      { t: 1, bodyTilt: 0, spine: 0, shoulder: 174, plane: 25, rot: 0, elbow: 6, hip: 4, knee: 6, ankle: 2 },
     ],
     notes: {
       zh: {
@@ -458,9 +477,9 @@ export const EXERCISES = [
     planeView: 'front',
     peakRange: [0.45, 0.88],
     keyframes: [
-      { t: 0, bodyTilt: 4, spine: 0, shoulder: 4, plane: 88, rot: 90, elbow: 18, hip: 6, knee: 8, ankle: 4 },
-      { t: 0.5, bodyTilt: 4, spine: 0, shoulder: 48, plane: 88, rot: 90, elbow: 18, hip: 6, knee: 8, ankle: 4 },
-      { t: 1, bodyTilt: 4, spine: 0, shoulder: 92, plane: 88, rot: 90, elbow: 18, hip: 6, knee: 8, ankle: 4 },
+      { t: 0, bodyTilt: 4, spine: 0, shoulder: 4, plane: 82, rot: 90, elbow: 18, hip: 6, knee: 8, ankle: 6 },
+      { t: 0.5, bodyTilt: 4, spine: 0, shoulder: 48, plane: 82, rot: 90, elbow: 18, hip: 6, knee: 8, ankle: 6 },
+      { t: 1, bodyTilt: 4, spine: 0, shoulder: 92, plane: 82, rot: 90, elbow: 18, hip: 6, knee: 8, ankle: 6 },
     ],
     notes: {
       zh: {
@@ -497,9 +516,9 @@ export const EXERCISES = [
     planeView: 'top',
     peakRange: [0.68, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 68, spine: 2, shoulder: 74, plane: 6, rot: 90, elbow: 20, hip: 68, knee: 20, ankle: 10, scapRetract: -0.6 },
-      { t: 0.5, bodyTilt: 68, spine: 2, shoulder: 82, plane: 55, rot: 90, elbow: 20, hip: 68, knee: 20, ankle: 10, scapRetract: 0.1 },
-      { t: 1, bodyTilt: 68, spine: 0, shoulder: 88, plane: 102, rot: 90, elbow: 20, hip: 68, knee: 20, ankle: 10, scapRetract: 0.85 },
+      { t: 0, bodyTilt: 62, spine: 0, shoulder: 72, plane: 6, rot: 90, elbow: 20, hip: 80, knee: 24, ankle: 6, scapRetract: -0.6 },
+      { t: 0.5, bodyTilt: 62, spine: 0, shoulder: 82, plane: 55, rot: 90, elbow: 20, hip: 80, knee: 24, ankle: 6, scapRetract: 0.1 },
+      { t: 1, bodyTilt: 62, spine: 0, shoulder: 88, plane: 102, rot: 90, elbow: 20, hip: 80, knee: 24, ankle: 6, scapRetract: 0.85 },
     ],
     notes: {
       zh: {
@@ -530,11 +549,7 @@ export const EXERCISES = [
     forceAngleDeg: -6,
     planeView: 'top',
     peakRange: [0.30, 0.72],
-    keyframes: [
-      { t: 0, bodyTilt: -4, spine: 2, shoulder: 90, plane: 0, rot: 80, elbow: 6, hip: 6, knee: 10, ankle: 4, scapRetract: -0.8 },
-      { t: 0.5, bodyTilt: -6, spine: 0, shoulder: 89, plane: 50, rot: 45, elbow: 68, hip: 6, knee: 10, ankle: 4, scapRetract: 0.1 },
-      { t: 1, bodyTilt: -8, spine: -2, shoulder: 88, plane: 96, rot: 8, elbow: 120, hip: 6, knee: 10, ankle: 4, scapRetract: 0.9 },
-    ],
+    keyframes: SHARED_KEYFRAMES.face_pull,
     notes: {
       zh: {
         summary: '手肘保持肩高，由前方向外水平外展，再加上肩外旋把雙手帶到耳側。後三角在水平外展的中段行程維持穩定高張力，同時強化肩外旋穩定。',
@@ -568,9 +583,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.62, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 32, spine: 10, shoulder: 38, elbow: 16, hip: 104, knee: 92, ankle: 4 },
-      { t: 0.5, bodyTilt: 32, spine: 10, shoulder: 42, elbow: 78, hip: 104, knee: 92, ankle: 4 },
-      { t: 1, bodyTilt: 32, spine: 10, shoulder: 46, elbow: 138, hip: 104, knee: 92, ankle: 4 },
+      { t: 0, bodyTilt: 28, spine: 4, shoulder: 32, elbow: 14, hip: 118, knee: 90, ankle: 0 },
+      { t: 0.5, bodyTilt: 28, spine: 4, shoulder: 32, elbow: 76, hip: 118, knee: 90, ankle: 0 },
+      { t: 1, bodyTilt: 28, spine: 4, shoulder: 32, elbow: 138, hip: 118, knee: 90, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -602,8 +617,8 @@ export const EXERCISES = [
     peakRange: [0.32, 0.68],
     keyframes: [
       { t: 0, bodyTilt: 0, spine: 0, shoulder: 2, elbow: 8, hip: 4, knee: 8, ankle: 4 },
-      { t: 0.5, bodyTilt: 0, spine: 0, shoulder: 6, elbow: 86, hip: 4, knee: 8, ankle: 4 },
-      { t: 1, bodyTilt: 0, spine: 0, shoulder: 14, elbow: 136, hip: 4, knee: 8, ankle: 4 },
+      { t: 0.5, bodyTilt: 0, spine: 0, shoulder: 6, elbow: 84, hip: 4, knee: 8, ankle: 4 },
+      { t: 1, bodyTilt: 0, spine: 0, shoulder: 10, elbow: 136, hip: 4, knee: 8, ankle: 4 },
     ],
     notes: {
       zh: {
@@ -634,9 +649,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.0, 0.42],
     keyframes: [
-      { t: 0, bodyTilt: -36, spine: 0, shoulder: -36, elbow: 8, hip: 54, knee: 90, ankle: 4 },
-      { t: 0.5, bodyTilt: -36, spine: 0, shoulder: -34, elbow: 74, hip: 54, knee: 90, ankle: 4 },
-      { t: 1, bodyTilt: -36, spine: 0, shoulder: -28, elbow: 132, hip: 54, knee: 90, ankle: 4 },
+      { t: 0, bodyTilt: -36, spine: 0, shoulder: -36, elbow: 8, hip: 54, knee: 90, ankle: 0 },
+      { t: 0.5, bodyTilt: -36, spine: 0, shoulder: -34, elbow: 74, hip: 54, knee: 90, ankle: 0 },
+      { t: 1, bodyTilt: -36, spine: 0, shoulder: -28, elbow: 132, hip: 54, knee: 90, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -666,14 +681,14 @@ export const EXERCISES = [
     position: 'shortened',
     name: { zh: '繩索下壓', en: 'Pushdown' },
     anchor: 'ground',
-    prop: 'cable_high_front',
+    prop: 'cable_pushdown',
     forceType: 'cable',
     forceAngleDeg: -72, // cable pulls upward/slightly forward
     peakRange: [0.64, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 8, spine: 0, shoulder: 6, elbow: 122, hip: 10, knee: 10, ankle: 5 },
-      { t: 0.5, bodyTilt: 8, spine: 0, shoulder: 0, elbow: 64, hip: 10, knee: 10, ankle: 5 },
-      { t: 1, bodyTilt: 8, spine: 0, shoulder: -14, elbow: 4, hip: 10, knee: 10, ankle: 5 },
+      { t: 0, bodyTilt: 8, spine: 0, shoulder: 8, elbow: 124, hip: 12, knee: 12, ankle: 8 },
+      { t: 0.5, bodyTilt: 8, spine: 0, shoulder: 4, elbow: 64, hip: 12, knee: 12, ankle: 8 },
+      { t: 1, bodyTilt: 8, spine: 0, shoulder: -4, elbow: 4, hip: 12, knee: 12, ankle: 8 },
     ],
     notes: {
       zh: {
@@ -703,11 +718,12 @@ export const EXERCISES = [
     forceType: 'gravity',
     forceAngleDeg: 90,
     planeView: 'top',
+    startAt: 1,
     peakRange: [0.28, 0.70],
     keyframes: [
-      { t: 0, bodyTilt: -90, spine: -6, shoulder: 25, plane: 145, rot: 140, elbow: 124, hip: -15, knee: 75, ankle: 0 },
-      { t: 0.5, bodyTilt: -90, spine: -6, shoulder: 52, plane: 32, rot: 95, elbow: 66, hip: -15, knee: 75, ankle: 0 },
-      { t: 1, bodyTilt: -90, spine: -6, shoulder: 84, plane: 14, rot: 90, elbow: 5, hip: -15, knee: 75, ankle: 0 },
+      { t: 0, bodyTilt: -90, spine: -6, shoulder: 34, plane: 128, rot: 126, elbow: 120, hip: -15, knee: 75, ankle: 0 },
+      { t: 0.5, bodyTilt: -90, spine: -6, shoulder: 62, plane: 42, rot: 98, elbow: 64, hip: -15, knee: 75, ankle: 0 },
+      { t: 1, bodyTilt: -90, spine: -6, shoulder: 86, plane: 16, rot: 90, elbow: 5, hip: -15, knee: 75, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -736,11 +752,12 @@ export const EXERCISES = [
     prop: 'overhead_db',
     forceType: 'gravity',
     forceAngleDeg: 90,
+    startAt: 1,
     peakRange: [0.0, 0.42],
     keyframes: [
-      { t: 0, bodyTilt: 2, spine: -2, shoulder: 168, elbow: 136, hip: 4, knee: 8, ankle: 4 },
-      { t: 0.5, bodyTilt: 2, spine: -2, shoulder: 168, elbow: 72, hip: 4, knee: 8, ankle: 4 },
-      { t: 1, bodyTilt: 2, spine: -2, shoulder: 168, elbow: 8, hip: 4, knee: 8, ankle: 4 },
+      { t: 0, bodyTilt: 0, spine: 0, shoulder: 168, elbow: 136, hip: 4, knee: 8, ankle: 4 },
+      { t: 0.5, bodyTilt: 0, spine: 0, shoulder: 168, elbow: 72, hip: 4, knee: 8, ankle: 4 },
+      { t: 1, bodyTilt: 0, spine: 0, shoulder: 168, elbow: 8, hip: 4, knee: 8, ankle: 4 },
     ],
     notes: {
       zh: {
@@ -776,9 +793,9 @@ export const EXERCISES = [
     forceAngleDeg: 95, // machine cam maintains high load into top lockout
     peakRange: [0.65, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: -6, spine: 0, shoulder: 20, elbow: 40, hip: 92, knee: 102, ankle: 5 },
-      { t: 0.5, bodyTilt: -6, spine: 0, shoulder: 20, elbow: 40, hip: 92, knee: 54, ankle: 5 },
-      { t: 1, bodyTilt: -6, spine: 0, shoulder: 20, elbow: 40, hip: 92, knee: 4, ankle: 5 },
+      { t: 0, bodyTilt: -6, spine: 0, shoulder: 20, elbow: 40, hip: 84, knee: 102, ankle: 5 },
+      { t: 0.5, bodyTilt: -6, spine: 0, shoulder: 20, elbow: 40, hip: 84, knee: 54, ankle: 5 },
+      { t: 1, bodyTilt: -6, spine: 0, shoulder: 20, elbow: 40, hip: 84, knee: 4, ankle: 5 },
     ],
     notes: {
       zh: {
@@ -807,12 +824,10 @@ export const EXERCISES = [
     prop: 'squat_barbell',
     forceType: 'gravity',
     forceAngleDeg: 90,
-    peakRange: [0.20, 0.58],
-    keyframes: [
-      { t: 0, bodyTilt: 32, spine: 2, shoulder: -18, elbow: 118, hip: 114, knee: 122, ankle: 30 },
-      { t: 0.5, bodyTilt: 22, spine: 0, shoulder: -18, elbow: 118, hip: 64, knee: 66, ankle: 18 },
-      { t: 1, bodyTilt: 4, spine: 0, shoulder: -18, elbow: 118, hip: 6, knee: 6, ankle: 2 },
-    ],
+    startAt: 1,
+    displayJoints: ['hip', 'knee', 'ankle'],
+    peakRange: [0.18, 0.56],
+    keyframes: SHARED_KEYFRAMES.squat,
     notes: {
       zh: {
         summary: '深蹲從蹲底起立至大腿平行附近時膝關節力矩最大，股四頭肌承受強大中至偏長段張力；站直鎖定時負荷轉由骨骼承托。',
@@ -840,19 +855,20 @@ export const EXERCISES = [
     prop: 'bss_bench_db',
     forceType: 'gravity',
     forceAngleDeg: 90,
+    startAt: 1,
     peakRange: [0.0, 0.42],
     keyframes: [
       {
-        t: 0, bodyTilt: 16, spine: 0, shoulder: 8, elbow: 10, hip: 98, knee: 124, ankle: 28,
-        rearLeg: { hip: -22, knee: 88, ankle: -25 },
+        t: 0, bodyTilt: 18, spine: 0, shoulder: 18, elbow: 8, hip: 108, knee: 122, ankle: 32,
+        rearLeg: { hip: -18, knee: 92, ankle: -35 },
       },
       {
-        t: 0.5, bodyTilt: 12, spine: 0, shoulder: 6, elbow: 10, hip: 54, knee: 68, ankle: 16,
-        rearLeg: { hip: -16, knee: 68, ankle: -18 },
+        t: 0.5, bodyTilt: 13, spine: 0, shoulder: 13, elbow: 8, hip: 63, knee: 68, ankle: 18,
+        rearLeg: { hip: -16, knee: 72, ankle: -35 },
       },
       {
-        t: 1, bodyTilt: 6, spine: 0, shoulder: 4, elbow: 10, hip: 12, knee: 10, ankle: 4,
-        rearLeg: { hip: -12, knee: 45, ankle: -15 },
+        t: 1, bodyTilt: 8, spine: 0, shoulder: 8, elbow: 8, hip: 22, knee: 18, ankle: 4,
+        rearLeg: { hip: -14, knee: 52, ankle: -35 },
       },
     ],
     notes: {
@@ -888,9 +904,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.68, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: -44, spine: 4, shoulder: 18, elbow: 35, hip: 78, knee: 112, ankle: 14 },
-      { t: 0.5, bodyTilt: -68, spine: 2, shoulder: 12, elbow: 30, hip: 36, knee: 100, ankle: 8 },
-      { t: 1, bodyTilt: -90, spine: 0, shoulder: 6, elbow: 25, hip: -8, knee: 90, ankle: 0 },
+      { t: 0, bodyTilt: -50, spine: 0, neck: 6, shoulder: 18, elbow: 35, hip: 83, knee: 107, ankle: -26 },
+      { t: 0.5, bodyTilt: -66, spine: 0, neck: 12, shoulder: 12, elbow: 30, hip: 52, knee: 106, ankle: -12 },
+      { t: 1, bodyTilt: -90, spine: 0, neck: 18, shoulder: 6, elbow: 25, hip: -2, knee: 88, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -919,12 +935,10 @@ export const EXERCISES = [
     prop: 'squat_barbell',
     forceType: 'gravity',
     forceAngleDeg: 90,
-    peakRange: [0.18, 0.55],
-    keyframes: [
-      { t: 0, bodyTilt: 38, spine: 2, shoulder: -18, elbow: 118, hip: 118, knee: 118, ankle: 26 },
-      { t: 0.5, bodyTilt: 24, spine: 0, shoulder: -18, elbow: 118, hip: 66, knee: 64, ankle: 16 },
-      { t: 1, bodyTilt: 4, spine: 0, shoulder: -18, elbow: 118, hip: 6, knee: 6, ankle: 2 },
-    ],
+    startAt: 1,
+    displayJoints: ['hip', 'knee', 'ankle'],
+    peakRange: [0.18, 0.56],
+    keyframes: SHARED_KEYFRAMES.squat,
     notes: {
       zh: {
         summary: '深蹲時髖關節大幅屈曲，起立經過平行位置的中下段對臀大肌產生強大張力；越接近完全站立，臀肌水平力臂越小。',
@@ -952,26 +966,24 @@ export const EXERCISES = [
     prop: 'rdl_barbell',
     forceType: 'gravity',
     forceAngleDeg: 90,
+    startAt: 1,
+    displayJoints: ['hip', 'knee'],
     peakRange: [0.0, 0.38],
-    keyframes: [
-      { t: 0, bodyTilt: 78, spine: 0, shoulder: 78, elbow: 4, hip: 92, knee: 18, ankle: 4 },
-      { t: 0.5, bodyTilt: 42, spine: 0, shoulder: 42, elbow: 4, hip: 48, knee: 12, ankle: 4 },
-      { t: 1, bodyTilt: 2, spine: 0, shoulder: 2, elbow: 4, hip: 0, knee: 4, ankle: 2 },
-    ],
+    keyframes: SHARED_KEYFRAMES.rdl,
     notes: {
       zh: {
-        summary: '髖鉸鏈將臀部大幅向後推，上身接近水平（臀肌最長位）時重量離髖關節水平距離最遠、張力達到頂峰，是臀肌長位負重核心動作。',
-        peak: '髖部後推至最深鉸鏈底段（行程 0–38%）',
-        longest: '軀幹接近水平、髖關節大幅屈曲（行程 0%）',
-        shortest: '起身站直鎖定髖部（行程 100%）',
-        cue: '膝蓋保持微彎固定角度，想像用臀部把身後的門推開，槓鈴貼緊大腿滑動。',
+        summary: '由站立頂部啟動髖鉸鏈向後推臀，保持骨盆與脊柱／頸椎中立（不圓背、不骨盆後傾），槓鈴全程貼近大腿滑至膝蓋附近、雙肩略在槓鈴前方，於底段（臀肌最長區）承受最大水平力矩。',
+        peak: '髖部後推至底段最大力臂區（行程 0–38%）',
+        longest: '骨盆中立屈髖約 75°、槓鈴貼近膝前（此動作最長位，絕對最長區）',
+        shortest: '站立伸髖鎖定（此動作最短位，絕對中段區）',
+        cue: '微屈膝保持穩定，闊背肌輕收把槓鈴貼近腿部滑動，臀部無法再後推即回起。',
       },
       en: {
-        summary: 'Hinging the hips far back places the torso near horizontal at the bottom, maximizing the horizontal moment arm from the bar to the hip right when the glutes are maximally lengthened.',
-        peak: 'Deepest hip-hinge bottom range (0–38% ROM)',
-        longest: 'Hips pushed far back, torso near horizontal (0% ROM)',
-        shortest: 'Tall standing lockout (100% ROM)',
-        cue: 'Keep a soft, fixed knee bend, push hips straight back, and keep the bar close to your legs.',
+        summary: 'Starting from standing tall, hinge the hips back with a neutral pelvis, spine, and neck while lats keep the bar sliding close along the thighs/knees (shoulders slightly ahead of the bar). Horizontal hip torque peaks in the lengthened bottom range.',
+        peak: 'Bottom hip-hinge stretch (0–38% ROM)',
+        longest: 'Neutral-pelvis ~75° hip hinge, bar close to knees (longest in lift; Lengthened absolute zone)',
+        shortest: 'Tall standing lockout (shortest in lift; Mid absolute zone)',
+        cue: 'Keep a soft knee bend, sweep the bar close to your legs with your lats, and stop lowering once hips finish traveling back.',
       },
     },
   },
@@ -991,9 +1003,9 @@ export const EXERCISES = [
     forceAngleDeg: 100, // machine pad resists curling heel up toward glutes
     peakRange: [0.65, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 90, spine: 0, shoulder: 65, elbow: 45, hip: -6, knee: 10, ankle: -15 },
-      { t: 0.5, bodyTilt: 90, spine: 0, shoulder: 65, elbow: 45, hip: -6, knee: 70, ankle: -15 },
-      { t: 1, bodyTilt: 90, spine: 0, shoulder: 65, elbow: 45, hip: -6, knee: 128, ankle: -15 },
+      { t: 0, bodyTilt: 90, spine: 0, shoulder: 65, elbow: 45, hip: 0, knee: 10, ankle: -15 },
+      { t: 0.5, bodyTilt: 90, spine: 0, shoulder: 65, elbow: 45, hip: 0, knee: 70, ankle: -15 },
+      { t: 1, bodyTilt: 90, spine: 0, shoulder: 65, elbow: 45, hip: 0, knee: 128, ankle: -15 },
     ],
     notes: {
       zh: {
@@ -1022,26 +1034,24 @@ export const EXERCISES = [
     prop: 'rdl_barbell',
     forceType: 'gravity',
     forceAngleDeg: 90,
+    startAt: 1,
+    displayJoints: ['hip', 'knee'],
     peakRange: [0.0, 0.38],
-    keyframes: [
-      { t: 0, bodyTilt: 80, spine: 0, shoulder: 80, elbow: 4, hip: 94, knee: 12, ankle: 3 },
-      { t: 0.5, bodyTilt: 42, spine: 0, shoulder: 42, elbow: 4, hip: 48, knee: 8, ankle: 3 },
-      { t: 1, bodyTilt: 2, spine: 0, shoulder: 2, elbow: 4, hip: 0, knee: 4, ankle: 2 },
-    ],
+    keyframes: SHARED_KEYFRAMES.rdl,
     notes: {
       zh: {
-        summary: '近乎伸直的膝蓋配合深度屈髖，讓雙關節的膕繩肌於底位拉至極限長度，同時承受最大重力力矩，是膕繩肌最長位訓練首選。',
-        peak: '深髖鉸鏈底部最大拉扯位（行程 0–38%）',
-        longest: '微屈膝＋大幅屈髖（膕繩肌最大拉長！）',
-        shortest: '直立伸髖（行程 100%）',
-        cue: '下放到感覺大腿後側強烈拉伸、骨盆無法再後推即可回起，毋須為了觸地而圓背。',
+        summary: '由站立位啟動髖鉸鏈下放，微屈膝（約 18°）配合骨盆與脊柱／頸椎全程中立，槓鈴貼近大腿滑至膝蓋位置，令雙關節的膕繩肌在底段達至絕對最長區並承受最大力矩。',
+        peak: '底段髖鉸鏈最大拉伸區（行程 0–38%）',
+        longest: '微屈膝＋骨盆中立屈髖約 75°（此動作最長位，絕對最長區）',
+        shortest: '站立伸髖（此動作最短位，因膝伸直仍處於絕對中段區）',
+        cue: '槓鈴全程貼腿、雙肩略在槓前；感覺大腿後側拉緊且骨盆無法再後推即回起，避免圓背或骨盆後傾。',
       },
       en: {
-        summary: 'Near-straight knees combined with deep hip flexion stretch the biarticular hamstrings to maximum length right where gravitational hip torque peaks.',
-        peak: 'Deep stretched hip-hinge bottom (0–38% ROM)',
-        longest: 'Deep hip flexion + minimal knee bend (0% ROM)',
-        shortest: 'Upright hip extension (100% ROM)',
-        cue: 'Stop lowering once your hips stop moving backward and you feel a deep hamstring stretch.',
+        summary: 'Starting from the top, hinge the hips back with ~18° soft knees and a neutral pelvis, spine, and neck while keeping the bar close to the thighs/shins. The biarticular hamstrings reach their lengthened zone right where hip torque peaks.',
+        peak: 'Stretched hip-hinge bottom (0–38% ROM)',
+        longest: 'Neutral-pelvis ~75° hip flexion + soft knees (longest in lift; Lengthened absolute zone)',
+        shortest: 'Upright standing (shortest in lift; remains in Mid absolute zone because knees are straight)',
+        cue: 'Keep the bar grazing your legs with shoulders slightly ahead of the bar; stop once hips stop moving back so the pelvis stays neutral.',
       },
     },
   },
@@ -1095,9 +1105,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.58, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: 0, shoulder: 26, elbow: 48, hip: 90, knee: 92, ankle: 22 },
-      { t: 0.5, bodyTilt: 0, spine: 0, shoulder: 26, elbow: 48, hip: 90, knee: 92, ankle: -8 },
-      { t: 1, bodyTilt: 0, spine: 0, shoulder: 26, elbow: 48, hip: 90, knee: 92, ankle: -38 },
+      { t: 0, bodyTilt: 0, spine: 0, shoulder: 26, elbow: 48, hip: 90, knee: 90, ankle: 22 },
+      { t: 0.5, bodyTilt: 0, spine: 0, shoulder: 26, elbow: 48, hip: 90, knee: 90, ankle: -8 },
+      { t: 1, bodyTilt: 0, spine: 0, shoulder: 26, elbow: 48, hip: 90, knee: 90, ankle: -38 },
     ],
     notes: {
       zh: {
@@ -1132,9 +1142,9 @@ export const EXERCISES = [
     forceAngleDeg: -108, // cable pulls up and slightly back behind head
     peakRange: [0.65, 1.0],
     keyframes: [
-      { t: 0, bodyTilt: 14, spine: -12, shoulder: 120, elbow: 122, hip: 12, knee: 96, ankle: -35 },
-      { t: 0.5, bodyTilt: 24, spine: 16, shoulder: 112, elbow: 122, hip: 20, knee: 96, ankle: -35 },
-      { t: 1, bodyTilt: 32, spine: 46, shoulder: 102, elbow: 122, hip: 26, knee: 96, ankle: -35 },
+      { t: 0, bodyTilt: 16, spine: -6, neck: 0, shoulder: 82, elbow: 148, hip: 12, knee: 86, ankle: -82 },
+      { t: 0.5, bodyTilt: 21, spine: 18, neck: 4, shoulder: 80, elbow: 148, hip: 17, knee: 86, ankle: -82 },
+      { t: 1, bodyTilt: 26, spine: 46, neck: 8, shoulder: 78, elbow: 148, hip: 22, knee: 86, ankle: -82 },
     ],
     notes: {
       zh: {
@@ -1165,9 +1175,9 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     peakRange: [0.35, 0.78],
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: -6, shoulder: 176, elbow: 4, hip: -6, knee: 10, ankle: -15 },
-      { t: 0.5, bodyTilt: -2, spine: 12, shoulder: 174, elbow: 6, hip: 86, knee: 24, ankle: -10 },
-      { t: 1, bodyTilt: -8, spine: 34, shoulder: 170, elbow: 8, hip: 126, knee: 32, ankle: -10 },
+      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 178, elbow: 2, hip: 0, knee: 8, ankle: -10 },
+      { t: 0.5, bodyTilt: -10, spine: 14, neck: 4, shoulder: 176, elbow: 4, hip: 86, knee: 18, ankle: -10 },
+      { t: 1, bodyTilt: -22, spine: 36, neck: 6, shoulder: 168, elbow: 6, hip: 122, knee: 24, ankle: -10 },
     ],
     notes: {
       zh: {
@@ -1213,6 +1223,7 @@ export function sampleExercisePose(exercise, tRaw) {
   const pose = {
     bodyTilt: lerp(a.bodyTilt, b.bodyTilt),
     spine: lerp(a.spine, b.spine),
+    neck: lerp(a.neck || 0, b.neck || 0),
     shoulder: lerp(a.shoulder, b.shoulder),
     plane: lerp(a.plane || 0, b.plane || 0),
     rot: lerp(a.rot || 0, b.rot || 0),
@@ -1238,6 +1249,7 @@ function clonePose(kf) {
   const out = {
     bodyTilt: kf.bodyTilt,
     spine: kf.spine,
+    neck: kf.neck || 0,
     shoulder: kf.shoulder,
     plane: kf.plane || 0,
     rot: kf.rot || 0,

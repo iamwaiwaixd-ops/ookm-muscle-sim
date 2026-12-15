@@ -22,7 +22,7 @@ const JOINT_CONFIGS = [
   { key: 'elbow', labelKey: 'jointElbow', min: 0, max: 150, step: 1 },
   { key: 'hip', labelKey: 'jointHip', min: -30, max: 135, step: 1 },
   { key: 'knee', labelKey: 'jointKnee', min: 0, max: 140, step: 1 },
-  { key: 'ankle', labelKey: 'jointAnkle', min: -45, max: 35, step: 1 },
+  { key: 'ankle', labelKey: 'jointAnkle', min: -85, max: 40, step: 1 },
   { key: 'spine', labelKey: 'jointSpine', min: -20, max: 50, step: 1 },
 ];
 
@@ -64,6 +64,14 @@ function $(id) {
 
 function getCurrentExercise() {
   return EXERCISE_MAP[state.selectedExerciseId] || getExercisesByMuscle(state.selectedMuscleId)[0] || EXERCISES[0];
+}
+
+function resetExercisePlayback(ex = getCurrentExercise()) {
+  const start = typeof ex.startAt === 'number' ? ex.startAt : 0;
+  state.progress = start;
+  state.animDir = start >= 1 ? -1 : 1;
+  state.dwellTimer = 0.45;
+  state.prevNorms = null;
 }
 
 function getActivePose() {
@@ -166,6 +174,7 @@ function renderStaticText() {
   dom.repLeftLabel.textContent = t('longestPoint');
   dom.repMidLabel.textContent = t('midPoint');
   dom.repRightLabel.textContent = t('shortestPoint');
+  dom.rangeVsAbsHint.textContent = t('rangeVsAbsHint');
   dom.btnJumpLongest.textContent = t('jumpLongest');
   dom.btnJumpMid.textContent = t('jumpMid');
   dom.btnJumpShortest.textContent = t('jumpShortest');
@@ -219,10 +228,7 @@ function renderMusclePills() {
       }
       state.customPoseOverride = null;
       state.miniViewOverride = null;
-      state.progress = 0.25;
-      state.animDir = 1;
-      state.dwellTimer = 0;
-      state.prevNorms = null;
+      resetExercisePlayback(getCurrentExercise());
       renderMusclePills();
       renderExerciseCards();
       renderTeachingCard();
@@ -253,10 +259,7 @@ function renderExerciseCards() {
       state.selectedExerciseId = ex.id;
       state.customPoseOverride = null;
       state.miniViewOverride = null;
-      state.progress = 0.25;
-      state.animDir = 1;
-      state.dwellTimer = 0;
-      state.prevNorms = null;
+      resetExercisePlayback(ex);
       renderExerciseCards();
       renderTeachingCard();
       syncSlidersToPose();
@@ -403,7 +406,7 @@ function renderFreeMuscleCards(muscleEval) {
       </div>
       <div class="ms-bottom">
         <span class="ms-state-tag state-${ev.state}">${getStateIcon(ev.state)} ${getStateLabel(ev.state, true)}</span>
-        <span class="ms-zone">${t(getPositionShortKey(ev.zone))}</span>
+        <span class="ms-zone">${t('absZonePrefix')}${t(getPositionShortKey(ev.zone))}</span>
       </div>
     `;
     card.addEventListener('click', () => {
@@ -458,12 +461,24 @@ function renderFrame(isContinuousAnim = false) {
     dom.hudMuscleName.textContent = m.name[state.lang];
     dom.hudStatePill.className = `hud-state-pill state-${ev.state}`;
     dom.hudStatePill.textContent = `${getStateIcon(ev.state)} ${getStateLabel(ev.state, true)}`;
-    dom.hudLengthVal.textContent = `${ev.pct}% · ${t(getPositionShortKey(ev.zone))}`;
+    dom.hudLengthVal.textContent = `${ev.pct}% · ${t('absZonePrefix')}${t(getPositionShortKey(ev.zone))}`;
     dom.hudLengthBar.style.width = `${(ev.norm * 100).toFixed(0)}%`;
     dom.hudLengthBar.className = `hud-length-fill state-${ev.state}`;
+    if (state.mode === 'exercise' && exercise) {
+      const nA = m.computeNorm(sampleExercisePose(exercise, 0));
+      const nB = m.computeNorm(sampleExercisePose(exercise, 1));
+      const minN = Math.max(0, Math.min(nA, nB));
+      const maxN = Math.min(1, Math.max(nA, nB));
+      dom.hudExBracket.style.left = `${(minN * 100).toFixed(1)}%`;
+      dom.hudExBracket.style.width = `${Math.max(4, (maxN - minN) * 100).toFixed(1)}%`;
+      dom.hudExBracket.hidden = false;
+    } else {
+      dom.hudExBracket.hidden = true;
+    }
     dom.stageHud.hidden = false;
   } else {
     // Free mode with no spotlight: summarize actively moving muscles
+    dom.hudExBracket.hidden = true;
     const moving = MUSCLES.filter((m) => muscleEval[m.id].state !== 'isometric');
     dom.hudMuscleName.textContent =
       moving.length > 0
@@ -600,7 +615,8 @@ function bindEvents() {
   dom.langToggle.addEventListener('click', () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
     localStorage.setItem(STORAGE_LANG_KEY, state.lang);
-    renderStaticText();
+    resetExercisePlayback(getCurrentExercise());
+  renderStaticText();
     renderMusclePills();
     renderExerciseCards();
     renderTeachingCard();
@@ -668,6 +684,7 @@ function bindEvents() {
 
   dom.btnResetExercise.addEventListener('click', () => {
     state.customPoseOverride = null;
+    resetExercisePlayback(getCurrentExercise());
     syncSlidersToPose();
     renderFrame(false);
   });
@@ -748,14 +765,14 @@ function init() {
     'appTitle', 'appSubtitle', 'langToggle', 'infoBtn', 'installBtn', 'offlineBadge',
     'tabExercise', 'tabFree',
     'exerciseSelectors', 'lblSelectMuscle', 'muscleGrid', 'lblSelectExercise', 'exerciseList',
-    'svgStage', 'stageHud', 'hudMuscleName', 'hudStatePill', 'hudLengthVal', 'hudLengthBar',
+    'svgStage', 'stageHud', 'hudMuscleName', 'hudStatePill', 'hudLengthVal', 'hudLengthBar', 'hudExBracket',
     'peakTensionPill', 'forceLegendBadge', 'planeNoteBanner',
     'toggleAllWrap', 'toggleAllMuscles', 'toggleAllLabel',
     'toggleForceWrap', 'toggleForceVector', 'toggleForceLabel',
     'toggleAngles', 'toggleAnglesLabel',
     'legendLengthening', 'legendShortening', 'legendIsometric',
     'exerciseControls', 'btnPlay', 'btnSpeed', 'repProgressLabel', 'repPctVal', 'repSlider',
-    'peakRangeBar', 'repLeftLabel', 'repMidLabel', 'repRightLabel',
+    'peakRangeBar', 'repLeftLabel', 'repMidLabel', 'repRightLabel', 'rangeVsAbsHint',
     'btnJumpLongest', 'btnJumpMid', 'btnJumpShortest', 'btnResetExercise', 'modifiedPill',
     'fineTuneDetails', 'fineTuneSummary', 'exSlidersContainer',
     'teachingSection', 'teachingTitle', 'teachingHeaderBadge', 'teachingExName', 'teachingSummary', 'teachingMeta',
@@ -769,6 +786,7 @@ function init() {
   ];
   for (const id of ids) dom[id] = $(id);
 
+  resetExercisePlayback(getCurrentExercise());
   renderStaticText();
   renderMusclePills();
   renderExerciseCards();

@@ -298,11 +298,23 @@ button {
 }
 
 .hud-length-track {
+  position: relative;
   flex: 1;
-  height: 7px;
+  height: 9px;
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.16);
   overflow: hidden;
+}
+
+.hud-ex-bracket {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 1.5px dashed rgba(253, 230, 138, 0.85);
+  background: rgba(251, 191, 36, 0.14);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .hud-length-fill {
@@ -648,6 +660,13 @@ button {
   justify-content: space-between;
   font-size: 0.71rem;
   color: var(--text-muted);
+}
+
+.range-vs-abs-hint {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  line-height: 1.38;
+  color: #94a3b8;
 }
 
 /* Custom Range Sliders */

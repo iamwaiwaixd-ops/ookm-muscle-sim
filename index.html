@@ -53,9 +53,10 @@
           </div>
           <div class="hud-meter-row">
             <div class="hud-length-track">
+              <div class="hud-ex-bracket" id="hudExBracket" hidden></div>
               <div class="hud-length-fill state-isometric" id="hudLengthBar" style="width: 50%"></div>
             </div>
-            <span class="hud-length-val" id="hudLengthVal">100% · 中段位</span>
+            <span class="hud-length-val" id="hudLengthVal">100% · 絕對區間：中段區</span>
           </div>
         </div>
 
@@ -139,10 +140,11 @@
           </div>
 
           <div class="rep-scale-labels">
-            <span id="repLeftLabel">最長位</span>
-            <span id="repMidLabel">中段位</span>
-            <span id="repRightLabel">最短位</span>
+            <span id="repLeftLabel">此動作最長</span>
+            <span id="repMidLabel">行程中段</span>
+            <span id="repRightLabel">此動作最短</span>
           </div>
+          <p class="range-vs-abs-hint" id="rangeVsAbsHint"></p>
         </div>
 
         <details class="fine-tune-box" id="fineTuneDetails">
