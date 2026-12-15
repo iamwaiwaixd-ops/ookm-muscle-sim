@@ -527,9 +527,9 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (prop === 'cable_low_hip') {
-    // Hip-height far pulley (frontal-plane cable lateral raise: peaks in lengthened position)
-    const px = Math.min(342, joints.ankle.x + 92);
-    const py = pyOr(joints.hip.y);
+    // Lowest floor-level pulley for cable lateral raise
+    const px = 204;
+    const py = pyOr(gY - 5);
     joints.pulleyPt = { x: px, y: py };
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
@@ -688,7 +688,7 @@ function renderFrontalSkeletonScene(svgEl, options) {
   const right = { x: Math.cos(leanRad), y: Math.sin(leanRad) };
 
   // Feet planted symmetrically on ground; pelvis center shifted by lean
-  const baseX = exercise.prop === 'cable_low_hip' ? 198 : exercise.prop === 'rack_lean_db' ? 168 : 180;
+  const baseX = exercise.prop === 'cable_low_hip' ? 190 : exercise.prop === 'rack_lean_db' ? 168 : 180;
   const footL = { x: baseX - 24, y: gY - 2 };
   const footR = { x: baseX + 24, y: gY - 2 };
   const ankleL = { x: footL.x, y: gY - 6 };
@@ -753,11 +753,12 @@ function renderFrontalSkeletonScene(svgEl, options) {
   const propLayer = el('g', { class: 'layer-props' });
   let pulleyPt = null;
   if (exercise.prop === 'cable_low_hip') {
-    // Opposite-side (left) cable column & hip-height pulley; cable crosses body to working right hand
-    const colX = 48;
-    const py = typeof customPulleyY === 'number' ? customPulleyY : (hipMid.y + 8);
-    pulleyPt = { x: colX + 8, y: py };
-    propLayer.appendChild(el('rect', { x: colX - 6, y: 42, width: 12, height: gY - 42, rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
+    // Cable column beside left side + low floor arm placing lowest pulley right at floor level near the working-side foot (x = 204, y = gY - 5 = 307)
+    const colX = 136;
+    const py = typeof customPulleyY === 'number' ? customPulleyY : (gY - 5);
+    pulleyPt = { x: 204, y: py };
+    propLayer.appendChild(el('rect', { x: colX - 5, y: 42, width: 10, height: gY - 42, rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5, opacity: 0.78 }));
+    propLayer.appendChild(el('line', { x1: colX, y1: py, x2: pulleyPt.x, y2: py, stroke: benchStroke, 'stroke-width': 4, 'stroke-linecap': 'round' }));
     propLayer.appendChild(el('circle', { cx: pulleyPt.x, cy: pulleyPt.y, r: 6.5, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (exercise.prop === 'rack_lean_db') {
     const postX = baseX - 66;

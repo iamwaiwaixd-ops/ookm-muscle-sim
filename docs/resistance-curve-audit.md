@@ -1,4 +1,4 @@
-# OOKM Muscle Sim - 40 Resistance Curves Audit (2026-12-15, v17)
+# OOKM Muscle Sim - 40 Resistance Curves Audit (2026-12-15, v18)
 
 Computed from actual external moment arm `|(r_load - r_joint) x F_hat|` across 41 ROM samples (0%-100%) in `js/resistanceCurve.js`.
 
@@ -19,7 +19,7 @@ Result: **40 / 40 consistent with resistance_profile**.
 | 10 | `incline_bench_press_fd` | 上斜啞鈴推舉（前三角） | descending | 23% | [0, 0.25] | 95% / 89% / 37% | OK |
 | 11 | `overhead_press` | 過頭肩推 | descending | 30% | [0.15, 0.58] | 81% / 90% / 14% | OK |
 | 12 | `front_raise` | 啞鈴前平舉 | ascending | 88% | [0.8, 1] | 26% / 86% / 98% | OK |
-| 13 | `cable_lateral_raise` | 纜繩側平舉 | descending | 5% | [0, 0.25] | 100% / 75% / 27% | OK |
+| 13 | `cable_lateral_raise` | 纜繩側平舉 | ascending | 65% | [0.55, 0.92] | 14% / 95% / 84% | OK |
 | 14 | `lean_in_lateral_raise` | 側傾側平舉 | overall | 80% | [0.3, 0.78] | 18% / 87% / 95% | OK |
 | 15 | `dumbbell_lateral_raise` | 啞鈴側平舉 | ascending | 95% | [0.85, 1] | 22% / 82% / 100% | OK |
 | 16 | `cable_rear_delt_fly` | 滑輪後束飛鳥 | overall | 55% | [0.15, 0.78] | 71% / 100% / 61% | OK |

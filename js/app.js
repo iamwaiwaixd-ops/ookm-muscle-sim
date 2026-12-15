@@ -723,6 +723,7 @@ function renderFrame(isContinuousAnim = false) {
       crossedCables: !!(exercise && exercise.crossedCables),
       pulleyDistCm,
       singleArmOverheadFront: !!(exercise && exercise.id === 'single_arm_cable_pulldown'),
+      singleArmLowSide: !!(exercise && exercise.id === 'cable_lateral_raise'),
       worldAligned: !!(exercise && exercise.anchor === 'bench_incline'),
     });
     dom.miniViewToggle.textContent = `${t(view === 'top' ? 'miniTop' : 'miniFront')} ${t('miniSwitch')}`;
