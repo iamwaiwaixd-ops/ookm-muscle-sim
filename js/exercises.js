@@ -643,8 +643,8 @@ export const EXERCISES = [
     name: { zh: '滑輪後束飛鳥', en: 'Cable Rear Delt Fly' },
     keyframes: [
       { t: 0, bodyTilt: 2, spine: 0, neck: 0, shoulder: 88, plane: -20, rot: 20, elbow: 14, hip: 4, knee: 8, ankle: 0, scapRetract: -0.6 },
-      { t: 0.5, bodyTilt: 2, spine: 0, neck: 0, shoulder: 88, plane: 58, rot: 10, elbow: 14, hip: 4, knee: 8, ankle: 0, scapRetract: 0.1 },
-      { t: 1, bodyTilt: 2, spine: 0, neck: 0, shoulder: 88, plane: 138, rot: 0, elbow: 14, hip: 4, knee: 8, ankle: 0, scapRetract: 0.8 },
+      { t: 0.5, bodyTilt: 2, spine: 0, neck: 0, shoulder: 88, plane: 36, rot: 10, elbow: 14, hip: 4, knee: 8, ankle: 0, scapRetract: 0.1 },
+      { t: 1, bodyTilt: 2, spine: 0, neck: 0, shoulder: 88, plane: 92, rot: 0, elbow: 14, hip: 4, knee: 8, ankle: 0, scapRetract: 0.6 },
     ],
     notes: {
       zh: {

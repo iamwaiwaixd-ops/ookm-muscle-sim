@@ -147,6 +147,24 @@
           <p class="range-vs-abs-hint" id="rangeVsAbsHint"></p>
         </div>
 
+        <!-- Manual Cable Pulley Height Slider (cable exercises only) -->
+        <div class="pulley-slider-block" id="pulleySliderBlock" hidden>
+          <div class="pulley-header">
+            <span class="pulley-title" id="pulleyHeightLabel">滑輪高度</span>
+            <div class="pulley-header-right">
+              <span class="pulley-profile-pill" id="pulleyLiveProfile" hidden></span>
+              <span class="pulley-val" id="pulleyHeightVal">預設</span>
+              <button type="button" class="btn-pulley-reset" id="btnPulleyReset" hidden>重設</button>
+            </div>
+          </div>
+          <div class="pulley-presets">
+            <button type="button" class="btn-pulley-preset" data-pulley-preset="5" id="btnPulleyLow">低</button>
+            <button type="button" class="btn-pulley-preset" data-pulley-preset="50" id="btnPulleyMid">中</button>
+            <button type="button" class="btn-pulley-preset" data-pulley-preset="95" id="btnPulleyHigh">高</button>
+          </div>
+          <input type="range" id="pulleySlider" class="pulley-range" min="0" max="100" step="1" value="50" />
+        </div>
+
         <!-- Physics-based Resistance Curve (Torque vs ROM) -->
         <div class="resistance-curve-block" id="resistanceCurveBlock">
           <div class="rc-header">

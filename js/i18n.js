@@ -116,6 +116,12 @@ export const STRINGS = {
     chestUpper: '上胸',
     chestMid: '中胸',
     chestLower: '下胸',
+    pulleyHeightLabel: '滑輪高度',
+    pulleyLow: '低',
+    pulleyMid: '中',
+    pulleyHigh: '高',
+    pulleyDefault: '預設',
+    pulleyReset: '重設預設',
   },
   en: {
     appTitle: 'OOKM Muscle Sim',
@@ -234,6 +240,12 @@ export const STRINGS = {
     chestUpper: 'Upper',
     chestMid: 'Mid',
     chestLower: 'Lower',
+    pulleyHeightLabel: 'Pulley Height',
+    pulleyLow: 'Low',
+    pulleyMid: 'Mid',
+    pulleyHigh: 'High',
+    pulleyDefault: 'Default',
+    pulleyReset: 'Reset',
   },
 };
 

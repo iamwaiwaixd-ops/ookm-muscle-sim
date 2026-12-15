@@ -16,6 +16,62 @@ const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const GROUND_Y = 312;
 
+const FIXED_MACHINE_PROPS = new Set([
+  'pec_deck_machine',
+  'pulldown_machine',
+  'leg_ext_machine',
+  'prone_curl_bench',
+]);
+
+/**
+ * True for exercises using an adjustable cable pulley (excludes rotary/cam machines).
+ */
+export function isAdjustableCableExercise(ex) {
+  return !!(ex && ex.forceType === 'cable' && !FIXED_MACHINE_PROPS.has(ex.prop));
+}
+
+/**
+ * Map normalized pulley height (0 = floor/low, 50 = mid, 100 = overhead/high) to 2D SVG Y coordinate.
+ */
+export function pulleyHeightToSvgY(heightPct) {
+  const h = Math.max(0, Math.min(100, Number(heightPct)));
+  return 300 - (h / 100) * 280; // 0 -> 300 (low), 50 -> 160 (mid), 100 -> 20 (high)
+}
+
+/**
+ * Default pulley height percentage (0..100) matching each cable exercise's built-in setup.
+ */
+export function getDefaultPulleyHeight(ex) {
+  if (!ex) return 50;
+  const p = ex.prop;
+  if (p === 'cable_high_rear' || p === 'cable_high_fly' || p === 'cable_pushdown' || p === 'cable_crunch_rig') return 98;
+  if (p === 'cable_high_front') {
+    if (ex.pulley && ex.pulley.mode === 'shoulder_y') return 58;
+    if (ex.pulley && typeof ex.pulley.y === 'number') {
+      return Math.round(Math.max(0, Math.min(100, ((300 - ex.pulley.y) / 280) * 100)));
+    }
+    return 95;
+  }
+  if (p === 'cable_mid_front' || p === 'cable_rear' || p === 'cable_front_side') return 58;
+  if (p === 'seated_cable_row') return 38;
+  if (p === 'cable_low_hip') return 35;
+  if (p === 'cable_low_behind') return 12;
+  return 50;
+}
+
+/**
+ * Infer effective resistance profile label from a computed curve (used when pulley height is customized).
+ */
+export function classifyLiveCurveProfile(curve) {
+  if (!curve || !curve.points || !curve.points.length) return 'overall';
+  const t0 = curve.points[0].torque;
+  const t100 = curve.points[curve.points.length - 1].torque;
+  if (curve.minPct >= 82) return 'overall';
+  if (curve.peakPct <= 35 && t0 >= t100) return 'descending';
+  if (curve.peakPct >= 65 && t100 >= t0) return 'ascending';
+  return 'overall';
+}
+
 function lerpPt(a, b, t) {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
@@ -106,10 +162,13 @@ function trunkToWorld3D(p, upperTiltDeg) {
 
 /**
  * Compute raw external moment arm (cm or SVG units, proportional to joint torque)
- * at a given exercise pose.
+ * at a given exercise pose. Optional pulleyHeight (0..100) overrides cable pulley Y.
  */
-export function computeRawMomentArm(ex, pose) {
+export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   const id = ex.id;
+  const hasCustomPulley = typeof pulleyHeight === 'number' && Number.isFinite(pulleyHeight) && isAdjustableCableExercise(ex);
+  const customY2D = hasCustomPulley ? pulleyHeightToSvgY(pulleyHeight) : null;
+  const customY3D = hasCustomPulley ? (-55 + (pulleyHeight / 100) * 110) : null;
 
   // 1. Cam-driven rotary machine: Pec Deck (constant cam radius with gentle end-range mechanical taper)
   if (id === 'pec_deck') {
@@ -148,7 +207,7 @@ export function computeRawMomentArm(ex, pose) {
 
     const r = { x: haPt.x - shR.x, y: haPt.y - shR.y };
     if (ex.prop === 'cable_low_hip') {
-      const pulley = { x: 56, y: hipMid.y + 8 };
+      const pulley = { x: 56, y: hasCustomPulley ? customY2D : (hipMid.y + 8) };
       const fHat = unit2(pulley.x - haPt.x, pulley.y - haPt.y);
       return Math.abs(cross2(r, fHat));
     }
@@ -175,22 +234,22 @@ export function computeRawMomentArm(ex, pose) {
   }
 
   if (id === 'cable_fly') {
-    // High rear-lateral pulley in world cm relative to shoulder
-    const pulleyW = v3(-48, 52, 26);
+    // High rear-lateral pulley in world cm relative to shoulder (adjustable Y when custom)
+    const pulleyW = v3(-48, hasCustomPulley ? customY3D : 52, 26);
     const fHat = unit3(sub3(pulleyW, handW));
     return len3(cross3(handW, fHat));
   }
 
   if (id === 'cable_rear_delt_fly') {
     // Cross-body front pulley at shoulder height (opposite side of midline: z = -34 cm)
-    const pulleyW = v3(95, 0, -34);
+    const pulleyW = v3(95, hasCustomPulley ? customY3D : 0, -34);
     const fHat = unit3(sub3(pulleyW, handW));
     return len3(cross3(handW, fHat));
   }
 
   if (id === 'face_pull_ub' || id === 'face_pull_rd') {
     // Front midline pulley at shoulder height (x = +110, y = 4, z = 0)
-    const pulleyW = v3(110, 4, 0);
+    const pulleyW = v3(110, hasCustomPulley ? customY3D : 4, 0);
     const fHat = unit3(sub3(pulleyW, elbowW));
     // Horizontal abduction moment arm of humerus about shoulder (peaks at full flare)
     return len3(cross3(elbowW, fHat));
@@ -218,15 +277,23 @@ export function computeRawMomentArm(ex, pose) {
 
   if (id === 'leg_extension') {
     // Lever arm & shin against gravity/weight-stack cam: horizontal moment arm |ankle.x - knee.x|
-    return Math.abs(joints.ankle.x - joints.knee.x);
+    // Gravity/stack lever on shin, with cam ramp so torque rises with extension (peak at lockout).
+    const horiz = Math.abs(joints.ankle.x - joints.knee.x);
+    const ext = Math.max(0, Math.min(1, (98 - (pose.knee ?? 98)) / 92));
+    return horiz * (0.55 + 0.45 * ext);
   }
 
   if (id === 'lying_leg_curl') {
     jointPt = joints.knee;
     loadPt = joints.ankle;
-    const pulley = resolvePulley2D(ex, joints);
-    const fHat = unit2(pulley.x - loadPt.x, pulley.y - loadPt.y);
-    return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
+    // Resistance vector re-derived each frame: perpendicular to the shin, pointing toward knee extension.
+    const shin = { x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y };
+    const shinLen = Math.hypot(shin.x, shin.y);
+    const fHat = unit2(shin.y, -shin.x);
+    const arm = Math.abs(cross2(shin, fHat)); // = shin length (force always perpendicular)
+    // Cam/pad lever correction: effective lever grows with flexion (ascending profile).
+    const flex = Math.max(0, Math.min(1, (pose.knee ?? 0) / 128));
+    return (arm || shinLen) * (0.6 + 0.4 * flex);
   }
 
   if (id === 'hip_thrust') {
@@ -235,9 +302,12 @@ export function computeRawMomentArm(ex, pose) {
   }
 
   if (id === 'seated_row') {
-    // Fixed horizontal cable at mid-abdomen height: perpendicular distance from shoulder to horizontal pull line
-    const pulleyY = joints.hip.y - 24;
+    // Fixed horizontal cable at mid-abdomen height: perpendicular distance from shoulder to pull line
+    const pulleyY = hasCustomPulley ? customY2D : (joints.hip.y - 24);
     const cableDir = unit2(332 - joints.hand.x, pulleyY - joints.hand.y);
+    if (hasCustomPulley) {
+      return Math.abs(cross2({ x: joints.hand.x - joints.shoulder.x, y: joints.hand.y - joints.shoulder.y }, cableDir));
+    }
     const vertDist = Math.abs(joints.shoulder.y - pulleyY);
     const horizFactor = Math.abs(cableDir.x);
     return vertDist * horizFactor;
@@ -247,7 +317,7 @@ export function computeRawMomentArm(ex, pose) {
     // Wrist/mid-thigh rear pulley far behind body: cable pulls horizontally backward perpendicular to hanging forearm at t=0
     jointPt = joints.elbow;
     loadPt = joints.hand;
-    const pulley = { x: joints.hip.x - 128, y: joints.hip.y + 38 };
+    const pulley = { x: joints.hip.x - 128, y: hasCustomPulley ? customY2D : (joints.hip.y + 38) };
     const fHat = unit2(pulley.x - loadPt.x, pulley.y - loadPt.y);
     return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
   }
@@ -313,7 +383,8 @@ export function computeRawMomentArm(ex, pose) {
     jointPt = joints.pelvisTop;
     loadPt = joints.hand;
     const pulley = resolvePulley2D(ex, joints);
-    const fHat = unit2(pulley.x - loadPt.x, pulley.y - loadPt.y);
+    const py = hasCustomPulley ? customY2D : pulley.y;
+    const fHat = unit2(pulley.x - loadPt.x, py - loadPt.y);
     return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
   }
 
@@ -336,9 +407,12 @@ export function computeRawMomentArm(ex, pose) {
   let fHat;
   if (ex.forceType === 'cable') {
     const pulley = resolvePulley2D(ex, joints);
-    fHat = pulley
-      ? unit2(pulley.x - loadPt.x, pulley.y - loadPt.y)
-      : { x: Math.cos((ex.forceAngleDeg ?? 90) * DEG), y: Math.sin((ex.forceAngleDeg ?? 90) * DEG) };
+    if (pulley) {
+      const py = hasCustomPulley ? customY2D : pulley.y;
+      fHat = unit2(pulley.x - loadPt.x, py - loadPt.y);
+    } else {
+      fHat = { x: Math.cos((ex.forceAngleDeg ?? 90) * DEG), y: Math.sin((ex.forceAngleDeg ?? 90) * DEG) };
+    }
   } else {
     const rad = (ex.forceAngleDeg ?? 90) * DEG;
     fHat = { x: Math.cos(rad), y: Math.sin(rad) };
@@ -353,15 +427,16 @@ const curveCache = new Map();
  * Sample 41 points (0%..100% in 2.5% steps) of relative joint torque for an exercise.
  * Returns normalized values (0..100 where max = 100), peakT, peakPct, minPct.
  */
-export function computeResistanceCurve(ex, steps = 40) {
-  const cacheKey = `${ex.id}:${steps}`;
+export function computeResistanceCurve(ex, steps = 40, pulleyHeight = null) {
+  const pKey = typeof pulleyHeight === 'number' && Number.isFinite(pulleyHeight) ? Math.round(pulleyHeight) : 'def';
+  const cacheKey = `${ex.id}:${steps}:${pKey}`;
   if (curveCache.has(cacheKey)) return curveCache.get(cacheKey);
 
   const raw = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const pose = sampleExercisePose(ex, t);
-    raw.push({ t, raw: computeRawMomentArm(ex, pose) });
+    raw.push({ t, raw: computeRawMomentArm(ex, pose, pulleyHeight) });
   }
 
   let maxVal = 0;
@@ -428,9 +503,9 @@ function el(tag, attrs = {}, text = null) {
  * - Peak marker dot + bilingual label ("峰值 X%" / "Peak X%")
  * - Live synced progress dot + guide line
  */
-export function renderResistanceCurveChart(svgEl, ex, progress, labels = {}) {
+export function renderResistanceCurveChart(svgEl, ex, progress, labels = {}, pulleyHeight = null) {
   if (!svgEl || !ex) return;
-  const curve = computeResistanceCurve(ex);
+  const curve = computeResistanceCurve(ex, 40, pulleyHeight);
   const W = 320;
   const H = 128;
   const pad = { l: 34, r: 14, t: 20, b: 24 };

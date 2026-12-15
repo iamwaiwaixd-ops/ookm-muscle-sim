@@ -1,4 +1,4 @@
-# OOKM Muscle Sim - 39 Resistance Curves Audit (2026-12-15, reconciled + soft-lockout presses)
+# OOKM Muscle Sim - 39 Resistance Curves Audit (2026-12-15, reconciled with Claude audit)
 
 Computed from actual external moment arm `|(r_load - r_joint) x F_hat|` across 41 ROM samples (0%-100%) in `js/resistanceCurve.js`, reconciled against `docs/resistance-curve-audit-2026-12-15.md`.
 
@@ -21,7 +21,7 @@ Result: **39 / 39 consistent with resistance_profile**.
 | 13 | `cable_lateral_raise` | 纜繩側平舉 | descending | 5% | [0, 0.25] | 100% / 75% / 27% | OK |
 | 14 | `lean_in_lateral_raise` | 側傾側平舉 | overall | 80% | [0.3, 0.78] | 18% / 87% / 95% | OK |
 | 15 | `dumbbell_lateral_raise` | 啞鈴側平舉 | ascending | 95% | [0.85, 1] | 22% / 82% / 100% | OK |
-| 16 | `cable_rear_delt_fly` | 滑輪後束飛鳥 | overall | 35% | [0.15, 0.78] | 18% / 93% / 25% | OK |
+| 16 | `cable_rear_delt_fly` | 滑輪後束飛鳥 | overall | 50% | [0.15, 0.78] | 18% / 100% / 69% | OK |
 | 17 | `face_pull_rd` | 面拉（後束） | ascending | 78% | [0.65, 1] | 11% / 90% / 94% | OK |
 | 18 | `reverse_fly` | 俯身啞鈴反向飛鳥 | ascending | 98% | [0.68, 1] | 21% / 76% / 100% | OK |
 | 19 | `bayesian_curl` | 貝葉斯滑輪彎舉 | descending | 28% | [0, 0.42] | 75% / 88% / 21% | OK |
@@ -32,13 +32,13 @@ Result: **39 / 39 consistent with resistance_profile**.
 | 24 | `db_kickback` | 啞鈴三頭後踢 | ascending | 83% | [0.65, 1] | 28% / 88% / 96% | OK |
 | 25 | `reverse_nordic` | 反向北歐腿屈伸 | descending | 0% | [0, 0.42] | 100% / 56% / 0% | OK |
 | 26 | `squat_quads` | 槓鈴深蹲 | descending | 20% | [0.12, 0.55] | 88% / 75% / 17% | OK |
-| 27 | `leg_extension` | 坐姿腿伸展機 | ascending | 100% | [0.62, 1] | 10% / 64% / 100% | OK |
+| 27 | `leg_extension` | 坐姿腿伸展機 | ascending | 100% | [0.62, 1] | 6% / 50% / 100% | OK |
 | 28 | `bulgarian_split_squat` | 保加利亞分腿蹲（臀向） | descending | 0% | [0, 0.42] | 100% / 90% / 56% | OK |
 | 29 | `back_extension_45` | 45° 背伸展 | overall | 48% | [0.3, 0.72] | 78% / 100% / 69% | OK |
 | 30 | `hip_thrust` | 槓鈴臀推 | ascending | 95% | [0.55, 1] | 56% / 88% / 100% | OK |
 | 31 | `rdl_hams` | 羅馬尼亞硬舉 | descending | 0% | [0, 0.38] | 100% / 68% / 52% | OK |
 | 32 | `nordic_curl` | 北歐腿彎舉 | descending | 0% | [0, 0.45] | 100% / 69% / 7% | OK |
-| 33 | `lying_leg_curl` | 俯臥腿彎舉 | ascending | 100% | [0.55, 1] | 36% / 43% / 100% | OK |
+| 33 | `lying_leg_curl` | 俯臥腿彎舉 | ascending | 100% | [0.55, 1] | 64% / 83% / 100% | OK |
 | 34 | `standing_calf_raise` | 站姿提踵 | descending | 35% | [0, 0.45] | 91% / 98% / 72% | OK |
 | 35 | `seated_calf_raise` | 坐姿提踵 | descending | 30% | [0, 0.48] | 95% / 98% / 72% | OK |
 | 36 | `leg_press_calf_raise` | 腿推機提踵 | descending | 0% | [0, 0.45] | 100% / 69% / 16% | OK |

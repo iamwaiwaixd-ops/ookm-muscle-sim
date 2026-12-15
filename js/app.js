@@ -5,7 +5,15 @@ import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExe
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
 import { renderSkeletonScene, STATE_COLORS } from './skeleton.js';
 import { renderMiniView } from './miniview.js';
-import { computeResistanceCurve, sampleCurveTorque, renderResistanceCurveChart } from './resistanceCurve.js';
+import {
+  computeResistanceCurve,
+  sampleCurveTorque,
+  renderResistanceCurveChart,
+  isAdjustableCableExercise,
+  getDefaultPulleyHeight,
+  pulleyHeightToSvgY,
+  classifyLiveCurveProfile,
+} from './resistanceCurve.js';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
 
@@ -35,6 +43,7 @@ const state = {
   selectedMuscleId: 'chest',
   selectedExerciseId: 'barbell_bench_press',
   chestRegionFilter: 'all', // 'all' | 'upper' | 'mid' | 'lower'
+  pulleyHeightOverride: null, // null = exercise default, or 0..100 custom height
   progress: 0.35, // 0 (longest) -> 1 (shortest)
   isPlaying: true,
   animDir: 1, // +1 concentric, -1 eccentric
@@ -224,6 +233,11 @@ function renderStaticText() {
   dom.repRightLabel.textContent = t('shortestPoint');
   dom.rangeVsAbsHint.textContent = t('rangeVsAbsHint');
   if (dom.rcTitle) dom.rcTitle.textContent = t('curveTitle');
+  if (dom.pulleyHeightLabel) dom.pulleyHeightLabel.textContent = t('pulleyHeightLabel');
+  if (dom.btnPulleyLow) dom.btnPulleyLow.textContent = t('pulleyLow');
+  if (dom.btnPulleyMid) dom.btnPulleyMid.textContent = t('pulleyMid');
+  if (dom.btnPulleyHigh) dom.btnPulleyHigh.textContent = t('pulleyHigh');
+  if (dom.btnPulleyReset) dom.btnPulleyReset.textContent = t('pulleyReset');
   dom.btnJumpLongest.textContent = t('jumpLongest');
   dom.btnJumpMid.textContent = t('jumpMid');
   dom.btnJumpShortest.textContent = t('jumpShortest');
@@ -278,6 +292,7 @@ function renderMusclePills() {
       }
       state.customPoseOverride = null;
       state.miniViewOverride = null;
+      state.pulleyHeightOverride = null;
       resetExercisePlayback(getCurrentExercise());
       renderMusclePills();
       renderExerciseCards();
@@ -349,6 +364,7 @@ function renderExerciseCards() {
       state.selectedExerciseId = ex.id;
       state.customPoseOverride = null;
       state.miniViewOverride = null;
+      state.pulleyHeightOverride = null;
       resetExercisePlayback(ex);
       renderExerciseCards();
       renderTeachingCard();
@@ -559,6 +575,11 @@ function renderFrame(isContinuousAnim = false) {
   }
 
   // Render SVG scene
+  const customPulleyH = (state.mode === 'exercise' && exercise && isAdjustableCableExercise(exercise))
+    ? state.pulleyHeightOverride
+    : null;
+  const customPulleyY = typeof customPulleyH === 'number' ? pulleyHeightToSvgY(customPulleyH) : null;
+
   renderSkeletonScene(dom.svgStage, {
     pose,
     muscleEval,
@@ -571,6 +592,7 @@ function renderFrame(isContinuousAnim = false) {
     showForceVector: state.showForceVector,
     showAngles: state.showAngles,
     isPeakTension,
+    customPulleyY,
     foreshortenLabel: t('foreshortened'),
     onSelectMuscle: (mId) => {
       if (state.mode === 'free') {
@@ -635,18 +657,45 @@ function renderFrame(isContinuousAnim = false) {
 
   // Sync every slider / readout with the pose actually rendered this frame
   syncSlidersToPose();
+  if (state.mode === 'exercise' && exercise && dom.pulleySliderBlock) {
+    const adjustable = isAdjustableCableExercise(exercise);
+    dom.pulleySliderBlock.hidden = !adjustable;
+    if (adjustable) {
+      const defH = getDefaultPulleyHeight(exercise);
+      const curH = typeof customPulleyH === 'number' ? customPulleyH : defH;
+      dom.pulleySlider.value = String(Math.round(curH));
+      const zoneLabel = curH <= 33 ? t('pulleyLow') : curH >= 67 ? t('pulleyHigh') : t('pulleyMid');
+      dom.pulleyHeightVal.textContent = typeof customPulleyH === 'number'
+        ? `${zoneLabel} (${Math.round(curH)}%)`
+        : `${t('pulleyDefault')} · ${zoneLabel}`;
+      dom.btnPulleyReset.hidden = typeof customPulleyH !== 'number';
+      if (dom.btnPulleyLow) dom.btnPulleyLow.classList.toggle('active', typeof customPulleyH === 'number' && curH <= 25);
+      if (dom.btnPulleyMid) dom.btnPulleyMid.classList.toggle('active', typeof customPulleyH === 'number' && curH > 25 && curH < 75);
+      if (dom.btnPulleyHigh) dom.btnPulleyHigh.classList.toggle('active', typeof customPulleyH === 'number' && curH >= 75);
+    }
+  }
   if (state.mode === 'exercise' && exercise && dom.resistanceCurveSvg) {
-    const curve = computeResistanceCurve(exercise);
+    const curve = computeResistanceCurve(exercise, 40, customPulleyH);
     const curTorque = Math.round(sampleCurveTorque(curve, state.progress));
     if (dom.rcLiveVal) {
       dom.rcLiveVal.textContent = `${t('curveTorqueNow')} ${curTorque}% · ${t('curvePeakPrefix')}${curve.peakPct}%`;
+    }
+    if (dom.pulleyLiveProfile) {
+      if (typeof customPulleyH === 'number') {
+        const effRp = classifyLiveCurveProfile(curve);
+        const effInfo = getProfileBadgeInfo(effRp);
+        dom.pulleyLiveProfile.textContent = `→ ${t(effInfo.key)}`;
+        dom.pulleyLiveProfile.hidden = false;
+      } else {
+        dom.pulleyLiveProfile.hidden = true;
+      }
     }
     renderResistanceCurveChart(dom.resistanceCurveSvg, exercise, state.progress, {
       peakPrefix: t('curvePeakPrefix'),
       xStart: t('curveXStart'),
       xMid: '50%',
       xEnd: t('curveXEnd'),
-    });
+    }, customPulleyH);
   }
   if (state.mode === 'free') {
     renderFreeMuscleCards(muscleEval);
@@ -822,6 +871,26 @@ function bindEvents() {
   dom.btnJumpMid.addEventListener('click', () => tweenProgressTo(0.5));
   dom.btnJumpShortest.addEventListener('click', () => tweenProgressTo(1));
 
+  if (dom.pulleySlider) {
+    dom.pulleySlider.addEventListener('input', () => {
+      state.pulleyHeightOverride = Number(dom.pulleySlider.value);
+      renderFrame(false);
+    });
+  }
+  [dom.btnPulleyLow, dom.btnPulleyMid, dom.btnPulleyHigh].forEach((btn) => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      state.pulleyHeightOverride = Number(btn.dataset.pulleyPreset);
+      renderFrame(false);
+    });
+  });
+  if (dom.btnPulleyReset) {
+    dom.btnPulleyReset.addEventListener('click', () => {
+      state.pulleyHeightOverride = null;
+      renderFrame(false);
+    });
+  }
+
   dom.btnResetExercise.addEventListener('click', () => {
     state.customPoseOverride = null;
     resetExercisePlayback(getCurrentExercise());
@@ -913,6 +982,8 @@ function init() {
     'legendLengthening', 'legendShortening', 'legendIsometric',
     'exerciseControls', 'btnPlay', 'btnSpeed', 'repProgressLabel', 'repPctVal', 'repSlider',
     'peakRangeBar', 'repLeftLabel', 'repMidLabel', 'repRightLabel', 'rangeVsAbsHint',
+    'pulleySliderBlock', 'pulleyHeightLabel', 'pulleyLiveProfile', 'pulleyHeightVal', 'btnPulleyReset',
+    'btnPulleyLow', 'btnPulleyMid', 'btnPulleyHigh', 'pulleySlider',
     'resistanceCurveBlock', 'rcTitle', 'rcLiveVal', 'resistanceCurveSvg',
     'btnJumpLongest', 'btnJumpMid', 'btnJumpShortest', 'btnResetExercise', 'modifiedPill',
     'fineTuneDetails', 'fineTuneSummary', 'exSlidersContainer',
@@ -933,6 +1004,12 @@ function init() {
     state.selectedExerciseId = deepLinked.id;
     state.mode = 'exercise';
   }
+  try {
+    const pParam = new URLSearchParams(window.location.search).get('pulley');
+    if (pParam !== null && pParam !== '' && Number.isFinite(Number(pParam))) {
+      state.pulleyHeightOverride = Math.max(0, Math.min(100, Number(pParam)));
+    }
+  } catch {}
 
   resetExercisePlayback(getCurrentExercise());
   renderStaticText();
