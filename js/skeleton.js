@@ -184,6 +184,8 @@ export function solveKinematics(pose, anchor = 'ground', opts = {}) {
       tx = 168 - midTorso.x;
     } else if (anchor === 'hip_thrust') {
       tx = 125 - shoulder.x;
+    } else if (anchor === 'bench_incline') {
+      tx = 192 - hip.x;
     } else {
       tx = 150 - hip.x;
     }
@@ -392,15 +394,16 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
     layer.appendChild(el('line', { x1: bx + 16, y1: by + 12, x2: bx + 16, y2: gY, stroke: benchStroke, 'stroke-width': 5, 'stroke-linecap': 'round' }));
     layer.appendChild(el('line', { x1: bx + bw - 16, y1: by + 12, x2: bx + bw - 16, y2: gY, stroke: benchStroke, 'stroke-width': 5, 'stroke-linecap': 'round' }));
   } else if (prop === 'incline_bench_db') {
-    // Angled backrest extending behind pelvis, torso, and head + angled seat pad
-    const backStart = add(add(joints.hip, joints.dirs.lowerAnt, -13), joints.dirs.lowerUp, -6);
-    const backEnd = add(add(joints.shoulder, joints.dirs.upperAnt, -14), joints.dirs.upperUp, 26);
-    const seatEnd = { x: backStart.x + 38, y: backStart.y + 8 };
+    // Angled backrest strictly parallel to upper torso (e.g. exact 30° when bodyTilt = -60°) + angled seat pad
+    const padBackOffset = -14;
+    const backStart = add(add(joints.hip, joints.dirs.upperAnt, padBackOffset), joints.dirs.upperUp, -6);
+    const backEnd = add(add(joints.shoulder, joints.dirs.upperAnt, padBackOffset), joints.dirs.upperUp, 26);
+    const seatEnd = { x: backStart.x + 38, y: backStart.y + 7 };
     const midBack = lerpPt(backStart, backEnd, 0.62);
-    layer.appendChild(el('line', { x1: backStart.x + 12, y1: backStart.y + 8, x2: backStart.x + 12, y2: gY, stroke: benchStroke, 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
-    layer.appendChild(el('line', { x1: midBack.x, y1: midBack.y + 4, x2: midBack.x - 10, y2: gY, stroke: benchStroke, 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
-    layer.appendChild(el('line', { x1: backStart.x, y1: backStart.y + 4, x2: backEnd.x, y2: backEnd.y, stroke: benchStroke, 'stroke-width': 11, 'stroke-linecap': 'round' }));
-    layer.appendChild(el('line', { x1: backStart.x, y1: backStart.y + 4, x2: seatEnd.x, y2: seatEnd.y, stroke: benchStroke, 'stroke-width': 10, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: backStart.x + 12, y1: backStart.y + 4, x2: backStart.x + 12, y2: gY, stroke: benchStroke, 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: midBack.x, y1: midBack.y + 2, x2: midBack.x - 10, y2: gY, stroke: benchStroke, 'stroke-width': 4.5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: backStart.x, y1: backStart.y, x2: backEnd.x, y2: backEnd.y, stroke: benchStroke, 'stroke-width': 11, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: backStart.x, y1: backStart.y, x2: seatEnd.x, y2: seatEnd.y, stroke: benchStroke, 'stroke-width': 10, 'stroke-linecap': 'round' }));
   } else if (prop === 'prone_curl_bench') {
     const bx = joints.knee.x - 10;
     const bw = Math.abs(joints.shoulder.x - joints.knee.x) + 32;
