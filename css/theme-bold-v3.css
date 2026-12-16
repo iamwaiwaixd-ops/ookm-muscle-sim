@@ -1,0 +1,913 @@
+/* ============================================================================
+ * OOKM Muscle Sim — Dual-Theme Stylesheet (Bold v3 + Settings Modal)
+ * Original theme stays 100% untouched when html[data-theme="original"].
+ * All Bold v3 rules are strictly scoped under html[data-theme="bold-v3"].
+ * ============================================================================ */
+
+@font-face {
+  font-family: 'OOKM Display';
+  src: url('../assets/theme-bold/BebasNeue-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Bold-only DOM elements stay completely hidden in Original theme */
+.ookm-bold-logo-lockup,
+.ookm-bold-logo-mark,
+.bold-v3-hero {
+  display: none;
+}
+
+/* Shared Theme Settings UI (cleanly matches Original theme by default) */
+.theme-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0 8px;
+}
+
+.btn-theme-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.22));
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-main, #F8FAFC);
+  cursor: pointer;
+  text-align: left;
+  min-height: 58px;
+}
+
+.btn-theme-choice .tc-name {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.btn-theme-choice .tc-desc {
+  font-size: 11.5px;
+  color: var(--text-dim, #94A3B8);
+  line-height: 1.35;
+}
+
+.btn-theme-choice.active {
+  border-color: var(--ookm-orange, #FF6A1A);
+  background: rgba(255, 106, 26, 0.14);
+}
+
+/* ============================================================================
+ * BOLD V3 THEME (scoped strictly under html[data-theme="bold-v3"])
+ * ============================================================================ */
+html[data-theme="bold-v3"] {
+  --v3-deep: #060608;
+  --v3-glass-header: rgba(10, 10, 12, 0.50);
+  --v3-glass-card: rgba(12, 12, 15, 0.52);
+  --v3-glass-border: rgba(255, 255, 255, 0.14);
+  --v3-glass-border-strong: rgba(255, 255, 255, 0.30);
+  --v3-orange: #FF5A0A;
+  --v3-orange-bright: #FF7124;
+  --v3-text: #FFFFFF;
+  --v3-secondary: #B8B8BE;
+  --v3-muted: #787880;
+  --v3-font-display: 'OOKM Display', 'Bebas Neue', 'Liberation Sans Narrow', sans-serif;
+  --v3-font-cjk: 'Smiley Sans', 'PingFang HK', 'Noto Sans CJK HK', 'Noto Sans CJK TC', system-ui, sans-serif;
+  --v3-font-body: 'PingFang HK', 'Noto Sans CJK HK', 'Noto Sans CJK TC', system-ui, sans-serif;
+  background: var(--v3-deep);
+}
+
+html[data-theme="bold-v3"] *,
+html[data-theme="bold-v3"] *::before,
+html[data-theme="bold-v3"] *::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="bold-v3"] body {
+  background: transparent !important;
+  background-image: none !important;
+  color: var(--v3-text);
+  font-family: var(--v3-font-body);
+  position: relative;
+  overflow-x: clip;
+}
+
+html[data-theme="bold-v3"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-image: url('../assets/theme-bold/bg-gym-desktop.webp');
+  background-size: cover;
+  background-position: right top;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+html[data-theme="bold-v3"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(6, 6, 8, 0.70) 0%, rgba(6, 6, 8, 0.34) 52%, rgba(6, 6, 8, 0.14) 100%),
+    linear-gradient(180deg, rgba(6, 6, 8, 0.14) 0%, rgba(6, 6, 8, 0.44) 100%);
+  pointer-events: none;
+}
+
+/* Sticky Translucent Frosted Header + OOKM Logo */
+html[data-theme="bold-v3"] .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: var(--v3-glass-header) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border-bottom: 1px solid var(--v3-glass-border) !important;
+}
+
+html[data-theme="bold-v3"] .app-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 140px;
+  height: 2px;
+  background: var(--v3-orange);
+  pointer-events: none;
+}
+
+html[data-theme="bold-v3"] .header-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 12px 28px;
+}
+
+html[data-theme="bold-v3"] .brand {
+  gap: 14px;
+}
+
+html[data-theme="bold-v3"] .brand-mark {
+  display: none !important;
+}
+
+html[data-theme="bold-v3"] .ookm-bold-logo-lockup {
+  display: block;
+  height: 30px;
+  width: auto;
+  flex-shrink: 0;
+}
+
+html[data-theme="bold-v3"] .ookm-bold-logo-mark {
+  display: none;
+}
+
+html[data-theme="bold-v3"] .brand-text {
+  border-left: 1px solid rgba(255, 255, 255, 0.20);
+  padding-left: 14px;
+}
+
+html[data-theme="bold-v3"] .brand-text h1 {
+  font-family: var(--v3-font-cjk);
+  font-size: 17px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .brand-text p {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--v3-muted);
+}
+
+html[data-theme="bold-v3"] .badge-offline {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v3-glass-border);
+  color: var(--v3-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  padding: 0 10px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html[data-theme="bold-v3"] .badge-offline::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--v3-orange);
+  display: inline-block;
+}
+
+html[data-theme="bold-v3"] .btn-ghost,
+html[data-theme="bold-v3"] .btn-lang,
+html[data-theme="bold-v3"] .btn-install {
+  height: 34px;
+  padding: 0 13px;
+  background: rgba(10, 10, 12, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .btn-ghost:hover,
+html[data-theme="bold-v3"] .btn-lang:hover {
+  border-color: var(--v3-orange);
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .mode-tabs {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0 28px;
+  background: transparent;
+  border-top: 1px solid var(--v3-glass-border);
+  gap: 0;
+}
+
+html[data-theme="bold-v3"] .mode-tab {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 11px 22px;
+  background: transparent;
+  border: none;
+  color: var(--v3-muted);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="bold-v3"] .mode-tab.active {
+  color: #FFFFFF;
+  background: rgba(255, 90, 10, 0.08);
+}
+
+html[data-theme="bold-v3"] .mode-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--v3-orange);
+}
+
+/* Bold v3 Monumental Hero Band (Dynamic live state, 100% original exercise copy) */
+html[data-theme="bold-v3"] .bold-v3-hero {
+  display: block;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px 28px 6px;
+}
+
+html[data-theme="bold-v3"] .bold-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 28px;
+  align-items: end;
+}
+
+html[data-theme="bold-v3"] .bold-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: var(--v3-secondary);
+  margin-bottom: 10px;
+}
+
+html[data-theme="bold-v3"] .bold-eyebrow::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  background: var(--v3-orange);
+  display: inline-block;
+}
+
+html[data-theme="bold-v3"] .bold-hero-title {
+  margin: 0;
+  font-family: var(--v3-font-cjk);
+  font-size: 52px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .bold-hero-hollow {
+  font-family: var(--v3-font-display);
+  font-style: italic;
+  font-weight: 700;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.72);
+  margin-right: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html[data-theme="bold-v3"] .bold-orange-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: var(--v3-orange);
+  margin-left: 5px;
+  vertical-align: baseline;
+}
+
+html[data-theme="bold-v3"] .bold-hero-summary {
+  margin: 12px 0 18px;
+  max-width: 580px;
+  font-size: 13.5px;
+  color: var(--v3-secondary);
+  line-height: 1.55;
+}
+
+html[data-theme="bold-v3"] .bold-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+html[data-theme="bold-v3"] .btn-v3-hero-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 24px;
+  background: var(--v3-orange);
+  color: #060608;
+  border: none;
+  font-family: var(--v3-font-cjk);
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .btn-v3-hero-log {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 22px;
+  background: rgba(10, 10, 12, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .bold-metrics {
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+}
+
+html[data-theme="bold-v3"] .bold-metric-item {
+  padding: 2px 24px 2px 0;
+  margin-right: 24px;
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-theme="bold-v3"] .bold-metric-item:last-child {
+  border-right: none;
+  margin-right: 0;
+  padding-right: 0;
+}
+
+html[data-theme="bold-v3"] .bold-metric-num {
+  font-family: var(--v3-font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 0.95;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .bold-metric-num .unit {
+  color: var(--v3-orange);
+}
+
+html[data-theme="bold-v3"] .bold-metric-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--v3-muted);
+  margin-top: 4px;
+}
+
+html[data-theme="bold-v3"] .bold-slash-divider {
+  position: relative;
+  height: 26px;
+  margin-top: 18px;
+  border-bottom: 1px solid rgba(255, 90, 10, 0.58);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+html[data-theme="bold-v3"] .bold-slash-divider::after {
+  content: '';
+  position: absolute;
+  right: 180px;
+  bottom: 0;
+  width: 44px;
+  height: 1.5px;
+  background: var(--v3-orange);
+  transform-origin: left bottom;
+  transform: rotate(-32deg);
+}
+
+html[data-theme="bold-v3"] .bold-slash-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--v3-secondary);
+  padding-bottom: 6px;
+}
+
+/* Main Grid & Chamfered Frosted-Glass Panels */
+html[data-theme="bold-v3"] .app-main {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px 28px 36px;
+  gap: 22px;
+}
+
+html[data-theme="bold-v3"] .stage-card,
+html[data-theme="bold-v3"] .panel-card {
+  position: relative;
+  background: var(--v3-glass-card) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--v3-glass-border) !important;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .stage-card::after,
+html[data-theme="bold-v3"] .panel-card::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(135deg, transparent 48%, rgba(255, 90, 10, 0.72) 48%, rgba(255, 90, 10, 0.72) 52%, transparent 52%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+html[data-theme="bold-v3"] .stage-hud {
+  background: rgba(8, 8, 10, 0.78);
+  border: 1px solid var(--v3-glass-border);
+  backdrop-filter: blur(12px);
+}
+
+html[data-theme="bold-v3"] .hud-muscle-name {
+  font-family: var(--v3-font-cjk);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 20px;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .hud-state-pill {
+  background: rgba(255, 90, 10, 0.14);
+  border: 1px solid rgba(255, 90, 10, 0.65);
+  color: #FFFFFF;
+  font-weight: 800;
+}
+
+html[data-theme="bold-v3"] .hud-length-track {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="bold-v3"] .hud-length-fill {
+  background: var(--v3-orange) !important;
+}
+
+html[data-theme="bold-v3"] .svg-wrap {
+  background: rgba(4, 4, 6, 0.62);
+}
+
+html[data-theme="bold-v3"] .stage-footer {
+  background: rgba(8, 8, 10, 0.56) !important;
+  border-top: 1px solid var(--v3-glass-border) !important;
+}
+
+html[data-theme="bold-v3"] .peak-pill {
+  background: var(--v3-orange) !important;
+  color: #060608 !important;
+  font-weight: 900;
+  border: none;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .force-badge {
+  background: rgba(0, 0, 0, 0.68) !important;
+  border: 1px solid var(--v3-glass-border-strong) !important;
+  color: var(--v3-secondary) !important;
+}
+
+html[data-theme="bold-v3"] .chip-toggle {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v3-glass-border);
+  color: var(--v3-secondary);
+}
+
+html[data-theme="bold-v3"] .chip-toggle input[type="checkbox"] {
+  accent-color: var(--v3-orange);
+}
+
+/* Playback Primary Orange Chamfer Button + Controls */
+html[data-theme="bold-v3"] .btn-primary {
+  background: var(--v3-orange) !important;
+  color: #060608 !important;
+  border: none !important;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .btn-speed,
+html[data-theme="bold-v3"] .btn-jump,
+html[data-theme="bold-v3"] .btn-preset,
+html[data-theme="bold-v3"] .btn-reset-sm,
+html[data-theme="bold-v3"] .btn-pulley-preset,
+html[data-theme="bold-v3"] .btn-pulley-reset,
+html[data-theme="bold-v3"] .filter-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v3-glass-border-strong);
+  color: var(--v3-secondary);
+}
+
+html[data-theme="bold-v3"] .btn-speed {
+  font-family: var(--v3-font-display);
+  font-style: italic;
+  font-size: 18px;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .btn-pulley-preset.active,
+html[data-theme="bold-v3"] .filter-pill.active {
+  background: var(--v3-orange) !important;
+  border-color: var(--v3-orange) !important;
+  color: #060608 !important;
+}
+
+html[data-theme="bold-v3"] .rep-pct {
+  font-family: var(--v3-font-display);
+  font-style: italic;
+  font-size: 28px;
+  color: var(--v3-orange);
+}
+
+html[data-theme="bold-v3"] input[type="range"] {
+  accent-color: var(--v3-orange);
+}
+
+html[data-theme="bold-v3"] .peak-range-bar {
+  background: rgba(255, 90, 10, 0.32);
+}
+
+/* Resistance Curve SVG: Pure White Curve + Vivid Orange Peak/Cursor (zero blue gradient) */
+html[data-theme="bold-v3"] .resistance-curve-block {
+  background: rgba(4, 4, 6, 0.56);
+  border: 1px solid var(--v3-glass-border);
+}
+
+html[data-theme="bold-v3"] .rc-live-val {
+  color: var(--v3-orange);
+}
+
+html[data-theme="bold-v3"] #resistanceCurveSvg path[stroke="#38BDF8"] {
+  stroke: #FFFFFF !important;
+}
+
+html[data-theme="bold-v3"] #resistanceCurveSvg path[fill^="url("] {
+  fill: rgba(255, 90, 10, 0.10) !important;
+}
+
+html[data-theme="bold-v3"] #resistanceCurveSvg rect[rx] {
+  fill: rgba(255, 90, 10, 0.15) !important;
+  stroke: rgba(255, 90, 10, 0.45) !important;
+}
+
+html[data-theme="bold-v3"] #resistanceCurveSvg circle[stroke="#0EA5E9"] {
+  stroke: var(--v3-orange) !important;
+}
+
+html[data-theme="bold-v3"] #resistanceCurveSvg line[stroke-dasharray="2 2"] {
+  stroke: var(--v3-orange) !important;
+}
+
+html[data-theme="bold-v3"] #resistanceCurveSvg text[fill="#FDBA74"] {
+  fill: var(--v3-orange) !important;
+}
+
+/* Section Headers with Solid Orange Vertical Bar */
+html[data-theme="bold-v3"] .section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--v3-font-cjk);
+  font-size: 16px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .section-label::before {
+  content: '';
+  width: 4px;
+  height: 15px;
+  background: var(--v3-orange);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Muscle Grid & Exercise Selector Cards */
+html[data-theme="bold-v3"] .muscle-pill {
+  position: relative;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--v3-glass-border);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .muscle-pill.active {
+  background: rgba(255, 90, 10, 0.14);
+  border-color: var(--v3-orange);
+}
+
+html[data-theme="bold-v3"] .muscle-pill .pill-name {
+  font-weight: 900;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .muscle-pill .pill-sub {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--v3-muted);
+}
+
+html[data-theme="bold-v3"] .muscle-pill.active .pill-sub {
+  color: var(--v3-orange-bright);
+}
+
+html[data-theme="bold-v3"] .chest-sub-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v3-glass-border);
+  color: var(--v3-muted);
+  font-weight: 800;
+}
+
+html[data-theme="bold-v3"] .chest-sub-pill.active {
+  background: var(--v3-orange) !important;
+  border-color: var(--v3-orange) !important;
+  color: #060608 !important;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .exercise-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--v3-glass-border);
+  clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .exercise-card.active {
+  background: rgba(255, 90, 10, 0.12);
+  border-color: rgba(255, 90, 10, 0.78);
+}
+
+html[data-theme="bold-v3"] .pos-badge {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: var(--v3-secondary) !important;
+}
+
+html[data-theme="bold-v3"] .pos-badge.tp-lengthened,
+html[data-theme="bold-v3"] .pos-badge.tp-shortened,
+html[data-theme="bold-v3"] .pos-badge.tp-overall {
+  background: rgba(255, 90, 10, 0.14) !important;
+  border-color: rgba(255, 90, 10, 0.68) !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="bold-v3"] .card-log-link,
+html[data-theme="bold-v3"] .btn-log-link {
+  color: var(--v3-orange-bright) !important;
+  border-color: rgba(255, 90, 10, 0.55) !important;
+  background: rgba(255, 90, 10, 0.08) !important;
+}
+
+html[data-theme="bold-v3"] .teaching-ex-name {
+  font-family: var(--v3-font-cjk);
+  font-weight: 900;
+  font-style: italic;
+  font-size: 22px;
+  color: #FFFFFF;
+}
+
+html[data-theme="bold-v3"] .meta-k {
+  color: var(--v3-orange-bright);
+  font-weight: 800;
+}
+
+html[data-theme="bold-v3"] .disclaimer-banner {
+  background: var(--v3-glass-card);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--v3-glass-border);
+  color: var(--v3-muted);
+}
+
+html[data-theme="bold-v3"] .disclaimer-dot {
+  border: 1px solid var(--v3-orange);
+  color: var(--v3-orange);
+  background: transparent;
+}
+
+/* Modal in Bold v3 */
+html[data-theme="bold-v3"] .modal-backdrop {
+  background: rgba(4, 4, 6, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+html[data-theme="bold-v3"] .modal-dialog {
+  background: rgba(12, 12, 16, 0.90);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--v3-glass-border-strong);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .btn-theme-choice {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--v3-glass-border-strong);
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+
+html[data-theme="bold-v3"] .btn-theme-choice.active {
+  background: rgba(255, 90, 10, 0.16);
+  border-color: var(--v3-orange);
+}
+
+html[data-theme="bold-v3"] #ookmDiag {
+  background: rgba(8, 8, 10, 0.84) !important;
+  color: var(--v3-orange-bright) !important;
+  border-color: rgba(255, 90, 10, 0.55) !important;
+}
+
+/* Mobile 390px Responsive Overrides for Bold v3 */
+@media (max-width: 860px) {
+  html[data-theme="bold-v3"] body::before {
+    background-image: url('../assets/theme-bold/bg-gym-mobile.webp');
+  }
+
+  html[data-theme="bold-v3"] .app-header {
+    backdrop-filter: blur(28px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  }
+
+  html[data-theme="bold-v3"] .app-header::after {
+    width: 92px;
+  }
+
+  html[data-theme="bold-v3"] .header-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  html[data-theme="bold-v3"] .ookm-bold-logo-lockup {
+    display: none;
+  }
+
+  html[data-theme="bold-v3"] .ookm-bold-logo-mark {
+    display: block;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  html[data-theme="bold-v3"] .brand-text {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  html[data-theme="bold-v3"] .brand-text h1 {
+    font-size: 14.5px;
+  }
+
+  html[data-theme="bold-v3"] .brand-text p {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+
+  html[data-theme="bold-v3"] .badge-offline {
+    display: none !important;
+  }
+
+  html[data-theme="bold-v3"] .btn-ghost,
+  html[data-theme="bold-v3"] .btn-lang {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  html[data-theme="bold-v3"] .mode-tabs {
+    padding: 0;
+  }
+
+  html[data-theme="bold-v3"] .mode-tab {
+    flex: 1;
+    min-height: 44px;
+    padding: 10px 8px;
+  }
+
+  html[data-theme="bold-v3"] .bold-v3-hero {
+    padding: 14px 14px 4px;
+  }
+
+  html[data-theme="bold-v3"] .bold-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  html[data-theme="bold-v3"] .bold-hero-title {
+    font-size: 34px;
+  }
+
+  html[data-theme="bold-v3"] .bold-orange-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  html[data-theme="bold-v3"] .bold-hero-summary {
+    margin: 8px 0 12px;
+    font-size: 12.5px;
+  }
+
+  html[data-theme="bold-v3"] .btn-v3-hero-play {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+
+  html[data-theme="bold-v3"] .btn-v3-hero-log {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  html[data-theme="bold-v3"] .bold-metrics {
+    justify-content: space-between;
+  }
+
+  html[data-theme="bold-v3"] .bold-metric-item {
+    flex: 1;
+    padding: 2px 10px 2px 0;
+    margin-right: 10px;
+  }
+
+  html[data-theme="bold-v3"] .bold-metric-num {
+    font-size: 32px;
+  }
+
+  html[data-theme="bold-v3"] .bold-slash-divider::after {
+    right: 110px;
+  }
+
+  html[data-theme="bold-v3"] .app-main {
+    padding: 12px 14px 28px;
+    gap: 16px;
+  }
+}

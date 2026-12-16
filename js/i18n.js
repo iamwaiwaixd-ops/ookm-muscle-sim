@@ -126,6 +126,12 @@ export const STRINGS = {
     stanceForward: '企前',
     stanceMid: '中',
     stanceBack: '企後',
+    settingsBtn: '設定',
+    settingsTitle: '設定',
+    themeSectionLabel: '外觀主題（即時切換並自動儲存）',
+    themeNameOriginal: '原版',
+    themeDescBoldV3: '深黑健身背景・橙色重點・切角毛玻璃',
+    themeDescOriginal: '保留原有深藍配色與版面',
   },
   en: {
     appTitle: 'OOKM Muscle Sim',
@@ -254,6 +260,12 @@ export const STRINGS = {
     stanceForward: 'Forward',
     stanceMid: 'Mid',
     stanceBack: 'Back',
+    settingsBtn: 'Settings',
+    settingsTitle: 'Settings',
+    themeSectionLabel: 'Appearance Theme (instant switch & saved)',
+    themeNameOriginal: 'Original',
+    themeDescBoldV3: 'Dark gym backdrop · Orange accent · Chamfer glass',
+    themeDescOriginal: 'Original deep-blue palette & layout',
   },
 };
 

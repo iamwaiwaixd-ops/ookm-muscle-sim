@@ -8,9 +8,9 @@
  * horizontal lifts, frontal plane for lateral raises, 2D sagittal plane otherwise).
  */
 
-import { sampleExercisePose } from './exercises.js?v=26';
-import { solveKinematics } from './skeleton.js?v=26';
-import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=26';
+import { sampleExercisePose } from './exercises.js?v=27';
+import { solveKinematics } from './skeleton.js?v=27';
+import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=27';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';

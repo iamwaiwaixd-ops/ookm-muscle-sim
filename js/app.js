@@ -1,10 +1,10 @@
-import { createTranslator } from './i18n.js?v=26';
-import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=26';
-import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=26';
+import { createTranslator } from './i18n.js?v=27';
+import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=27';
+import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=27';
 
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
-import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=26';
-import { renderMiniView } from './miniview.js?v=26';
+import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=27';
+import { renderMiniView } from './miniview.js?v=27';
 import {
   computeResistanceCurve,
   sampleCurveTorque,
@@ -16,13 +16,19 @@ import {
   stancePctToPulleyX3D,
   pulleyHeightToSvgY,
   classifyLiveCurveProfile,
-} from './resistanceCurve.js?v=26';
+} from './resistanceCurve.js?v=27';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
+const STORAGE_THEME_KEY = 'ookm_muscle_sim_theme';
 const safeStorage = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
   set(key, value) { try { localStorage.setItem(key, value); } catch {} },
 };
+
+function readSavedTheme() {
+  const saved = safeStorage.get(STORAGE_THEME_KEY);
+  return saved === 'original' || saved === 'bold-v3' ? saved : 'bold-v3';
+}
 
 const FREE_PRESETS = {
   neutral: { bodyTilt: 0, spine: 0, shoulder: 10, plane: 0, rot: 0, elbow: 12, hip: 4, knee: 6, ankle: 0 },
@@ -46,6 +52,7 @@ const JOINT_CONFIGS = [
 
 const state = {
   lang: safeStorage.get(STORAGE_LANG_KEY) === 'en' ? 'en' : 'zh',
+  theme: readSavedTheme(),
   mode: 'exercise', // 'exercise' | 'free'
   selectedMuscleId: 'chest',
   selectedExerciseId: 'barbell_bench_press',
@@ -278,6 +285,32 @@ function renderStaticText() {
   dom.modalInstallIOS.textContent = t('installHelpIOS');
   dom.modalInstallAndroid.textContent = t('installHelpAndroid');
   dom.modalClose.textContent = t('close');
+  if (dom.settingsBtn) dom.settingsBtn.textContent = t('settingsBtn');
+  if (dom.settingsModalTitle) dom.settingsModalTitle.textContent = t('settingsTitle');
+  if (dom.themeSectionLabel) dom.themeSectionLabel.textContent = t('themeSectionLabel');
+  if (dom.themeNameOriginal) dom.themeNameOriginal.textContent = t('themeNameOriginal');
+  if (dom.themeDescBoldV3) dom.themeDescBoldV3.textContent = t('themeDescBoldV3');
+  if (dom.themeDescOriginal) dom.themeDescOriginal.textContent = t('themeDescOriginal');
+  if (dom.settingsModalClose) dom.settingsModalClose.textContent = t('close');
+  if (dom.v3HeroEyebrow) dom.v3HeroEyebrow.textContent = t('appSubtitle');
+  if (dom.v3HeroRepLbl) dom.v3HeroRepLbl.textContent = state.lang === 'zh' ? '動作行程' : 'ROM';
+}
+
+function applyTheme(nextTheme, persist = true) {
+  const valid = nextTheme === 'original' ? 'original' : 'bold-v3';
+  state.theme = valid;
+  document.documentElement.dataset.theme = valid;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', valid === 'bold-v3' ? '#060608' : '#0B1324');
+  if (persist) safeStorage.set(STORAGE_THEME_KEY, valid);
+  if (dom.themeBtnBoldV3) {
+    dom.themeBtnBoldV3.classList.toggle('active', valid === 'bold-v3');
+    dom.themeBtnBoldV3.setAttribute('aria-checked', String(valid === 'bold-v3'));
+  }
+  if (dom.themeBtnOriginal) {
+    dom.themeBtnOriginal.classList.toggle('active', valid === 'original');
+    dom.themeBtnOriginal.setAttribute('aria-checked', String(valid === 'original'));
+  }
 }
 
 function renderMusclePills() {
@@ -442,6 +475,22 @@ function renderTeachingCard() {
   const [pStart, pEnd] = ex.peakRange;
   dom.peakRangeBar.style.left = `${(pStart * 100).toFixed(1)}%`;
   dom.peakRangeBar.style.width = `${((pEnd - pStart) * 100).toFixed(1)}%`;
+
+  // Sync Bold v3 Hero Band verbatim (hidden in Original theme)
+  if (dom.v3HeroMuscleEn) dom.v3HeroMuscleEn.textContent = muscle.name.en;
+  if (dom.v3HeroMuscleZh) dom.v3HeroMuscleZh.textContent = muscle.name[state.lang];
+  if (dom.v3HeroExName) dom.v3HeroExName.textContent = ex.name[state.lang];
+  if (dom.v3HeroSummary) dom.v3HeroSummary.textContent = note.summary;
+  if (dom.v3HeroLogLink) {
+    dom.v3HeroLogLink.href = getTrainingLogUrl(ex);
+    dom.v3HeroLogLink.textContent = t('openTrainingLog');
+  }
+  if (dom.v3HeroTags) {
+    const cr = getChestRegionBadgeInfo(ex.chest_region);
+    const tp = getTensionBadgeInfo(ex.tension_position);
+    const rp = getProfileBadgeInfo(ex.resistance_profile);
+    dom.v3HeroTags.textContent = [cr ? t(cr.key) : null, t(tp.key), t(rp.key)].filter(Boolean).join(' · ');
+  }
 }
 
 function buildJointSliders(container, targetMode) {
@@ -506,10 +555,14 @@ function syncSlidersToPose() {
 }
 
 function updatePlayButton() {
-  dom.btnPlay.innerHTML = state.isPlaying
+  const html = state.isPlaying
     ? `<span class="icon">❚❚</span> ${t('pause')}`
     : `<span class="icon">▶</span> ${t('play')}`;
+  dom.btnPlay.innerHTML = html;
   dom.btnPlay.classList.toggle('playing', state.isPlaying);
+  if (dom.v3HeroPlayBtn) {
+    dom.v3HeroPlayBtn.innerHTML = `${html} →`;
+  }
 }
 
 function updateModeVisibility() {
@@ -691,6 +744,14 @@ function renderFrame(isContinuousAnim = false) {
     const curTorque = Math.round(sampleCurveTorque(curve, state.progress));
     if (dom.rcLiveVal) {
       dom.rcLiveVal.textContent = `${t('curveTorqueNow')} ${curTorque}% · ${t('curvePeakPrefix')}${curve.peakPct}%`;
+    }
+    if (state.theme === 'bold-v3') {
+      const evFocus = focusId && muscleEval[focusId];
+      if (evFocus && dom.v3HeroLenPct) dom.v3HeroLenPct.textContent = String(evFocus.pct);
+      if (evFocus && dom.v3HeroLenZone) dom.v3HeroLenZone.textContent = `${t('absZonePrefix')}${t(getPositionShortKey(evFocus.zone))}`;
+      if (dom.v3HeroTorquePct) dom.v3HeroTorquePct.textContent = String(curTorque);
+      if (dom.v3HeroTorqueSub) dom.v3HeroTorqueSub.textContent = `${t('curveTorqueNow')} · ${t('curvePeakPrefix')}${curve.peakPct}%`;
+      if (dom.v3HeroRepPct) dom.v3HeroRepPct.textContent = String(Math.round(state.progress * 100));
     }
     if (dom.pulleyLiveProfile) {
       if (typeof customPulleyH === 'number') {
@@ -1040,12 +1101,39 @@ function bindEvents() {
   dom.infoModal?.addEventListener('click', (e) => {
     if (e.target === dom.infoModal) dom.infoModal.hidden = true;
   });
+
+  // Theme Settings modal (Bold v3 / Original, instant switch & persisted)
+  dom.settingsBtn?.addEventListener('click', () => {
+    applyTheme(state.theme, false);
+    if (dom.settingsModal) dom.settingsModal.hidden = false;
+  });
+  dom.settingsModalClose?.addEventListener('click', () => {
+    if (dom.settingsModal) dom.settingsModal.hidden = true;
+  });
+  dom.settingsModal?.addEventListener('click', (e) => {
+    if (e.target === dom.settingsModal) dom.settingsModal.hidden = true;
+  });
+  dom.themeBtnBoldV3?.addEventListener('click', () => {
+    applyTheme('bold-v3', true);
+    renderFrame(false);
+  });
+  dom.themeBtnOriginal?.addEventListener('click', () => {
+    applyTheme('original', true);
+  });
+  dom.v3HeroPlayBtn?.addEventListener('click', () => {
+    dom.btnPlay?.click();
+  });
 }
 
 function init() {
   const ids = [
-    'appTitle', 'appSubtitle', 'langToggle', 'infoBtn', 'installBtn', 'offlineBadge',
+    'appTitle', 'appSubtitle', 'langToggle', 'settingsBtn', 'infoBtn', 'installBtn', 'offlineBadge',
     'tabExercise', 'tabFree',
+    'boldV3Hero', 'v3HeroEyebrow', 'v3HeroMuscleEn', 'v3HeroMuscleZh', 'v3HeroExName', 'v3HeroSummary',
+    'v3HeroPlayBtn', 'v3HeroLogLink', 'v3HeroLenPct', 'v3HeroLenZone', 'v3HeroTorquePct', 'v3HeroTorqueSub',
+    'v3HeroRepPct', 'v3HeroRepLbl', 'v3HeroTags',
+    'settingsModal', 'settingsModalTitle', 'themeSectionLabel', 'themeBtnBoldV3', 'themeBtnOriginal',
+    'themeNameOriginal', 'themeDescBoldV3', 'themeDescOriginal', 'settingsModalClose',
     'exerciseSelectors', 'lblSelectMuscle', 'muscleGrid', 'lblSelectExercise', 'exerciseList',
     'svgStage', 'stageHud', 'hudMuscleName', 'hudStatePill', 'hudLengthVal', 'hudLengthBar', 'hudExBracket',
     'peakTensionPill', 'forceLegendBadge', 'planeNoteBanner',
@@ -1070,6 +1158,7 @@ function init() {
     'modalInstallTitle', 'modalInstallIOS', 'modalInstallAndroid', 'modalClose',
   ];
   for (const id of ids) dom[id] = $(id);
+  applyTheme(state.theme, false);
 
   const deepLinked = resolveInitialExerciseFromUrl();
   if (deepLinked) {
