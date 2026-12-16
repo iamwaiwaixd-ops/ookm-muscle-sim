@@ -1,5 +1,5 @@
-import { MUSCLES, MUSCLE_MAP } from './muscles.js';
-import { armFrame, ARM_CM } from './kinematics3d.js';
+import { MUSCLES, MUSCLE_MAP } from './muscles.js?v=23';
+import { armFrame, ARM_CM } from './kinematics3d.js?v=23';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';

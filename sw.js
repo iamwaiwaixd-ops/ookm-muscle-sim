@@ -1,18 +1,18 @@
-const CACHE_NAME = 'ookm-muscle-sim-v22';
+const CACHE_NAME = 'ookm-muscle-sim-v23';
 
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=22',
-  './js/i18n.js',
-  './js/kinematics3d.js',
-  './js/muscles.js',
-  './js/exercises.js',
-  './js/skeleton.js',
-  './js/miniview.js',
-  './js/resistanceCurve.js',
-  './js/app.js?v=22',
+  './css/styles.css?v=23',
+  './js/i18n.js?v=23',
+  './js/kinematics3d.js?v=23',
+  './js/muscles.js?v=23',
+  './js/exercises.js?v=23',
+  './js/skeleton.js?v=23',
+  './js/miniview.js?v=23',
+  './js/resistanceCurve.js?v=23',
+  './js/app.js?v=23',
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -27,16 +27,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
+      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
 
-// Network-first with automatic cache update and instant offline fallback
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
@@ -44,9 +39,10 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  const fresh = event.request.mode === 'navigate' || /\.(?:html|js|css)$/.test(url.pathname);
+  const isNavigate = event.request.mode === 'navigate';
+  const fresh = isNavigate || /\.(?:html|js|css)$/.test(url.pathname);
   event.respondWith(
-    fetch(event.request, fresh ? { cache: 'no-cache' } : undefined)
+    fetch(event.request, fresh && !isNavigate ? { cache: 'no-cache' } : undefined)
       .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();
@@ -54,6 +50,11 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (isNavigate) return caches.match('./index.html');
+        return new Response('', { status: 504, statusText: 'Offline' });
+      })
   );
 });

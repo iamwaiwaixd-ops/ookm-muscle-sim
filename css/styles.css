@@ -35,7 +35,7 @@ body {
   margin: 0;
   padding: 0;
   width: 100%;
-  max-width: 100vw;
+  max-width: 100%;
   background: radial-gradient(circle at top right, #132544 0%, var(--bg-deep) 58%);
   background-attachment: fixed;
   color: var(--text-main);
@@ -1551,3 +1551,10 @@ button { user-select: none; -webkit-user-select: none; }
   html, body { background-attachment: scroll; }
   .app-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+
+/* v23 iOS Chrome (WKWebView) tap robustness */
+.exercise-card, .muscle-pill, .muscle-stat-card, summary, label.chip-toggle { cursor: pointer; }
+button, a, label, input, summary, .exercise-card { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.app-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.mini-view svg, .rc-

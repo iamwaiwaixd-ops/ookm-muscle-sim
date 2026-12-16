@@ -1,10 +1,10 @@
-import { createTranslator } from './i18n.js?v=22';
-import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=22';
-import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=22';
+import { createTranslator } from './i18n.js?v=23';
+import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=23';
+import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=23';
 
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
-import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=22';
-import { renderMiniView } from './miniview.js?v=22';
+import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=23';
+import { renderMiniView } from './miniview.js?v=23';
 import {
   computeResistanceCurve,
   sampleCurveTorque,
@@ -16,7 +16,7 @@ import {
   stancePctToPulleyX3D,
   pulleyHeightToSvgY,
   classifyLiveCurveProfile,
-} from './resistanceCurve.js?v=22';
+} from './resistanceCurve.js?v=23';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
 const safeStorage = {
@@ -702,12 +702,16 @@ function renderFrame(isContinuousAnim = false) {
         dom.pulleyLiveProfile.hidden = true;
       }
     }
-    renderResistanceCurveChart(dom.resistanceCurveSvg, exercise, state.progress, {
-      peakPrefix: t('curvePeakPrefix'),
-      xStart: t('curveXStart'),
-      xMid: '50%',
-      xEnd: t('curveXEnd'),
-    }, customPulleyH);
+    const chartKey = `${exercise.id}|${customPulleyH}|${state.lang}|${Math.round(state.progress * 50)}`;
+    if (chartKey !== renderFrame._chartKey) {
+      renderFrame._chartKey = chartKey;
+      renderResistanceCurveChart(dom.resistanceCurveSvg, exercise, state.progress, {
+        peakPrefix: t('curvePeakPrefix'),
+        xStart: t('curveXStart'),
+        xMid: '50%',
+        xEnd: t('curveXEnd'),
+      }, customPulleyH);
+    }
   }
   if (state.mode === 'free') {
     renderFreeMuscleCards(muscleEval);
@@ -750,7 +754,13 @@ function tweenProgressTo(targetProgress) {
 }
 
 let lastTick = performance.now();
+let lastRenderAt = 0;
 function animLoop(now) {
+  requestAnimationFrame(animLoop);
+  // Cap rendering at ~30fps: rebuilding the SVG scene every 60fps frame can
+  // saturate the main thread in iOS Chrome (WKWebView) and swallow taps.
+  if (now - lastRenderAt < 33) return;
+  lastRenderAt = now;
   const dt = Math.min((now - lastTick) / 1000, 0.08);
   lastTick = now;
 
@@ -784,8 +794,6 @@ function animLoop(now) {
       renderFrame(true);
     }
   }
-
-  requestAnimationFrame(animLoop);
 }
 
 function setupPWA() {
@@ -1068,6 +1076,7 @@ function init() {
     try { step(); } catch (err) { console.error(err); }
   }
   requestAnimationFrame(animLoop);
+  window.__ookmBooted = true;
 }
 
 if (document.readyState === 'loading') {
