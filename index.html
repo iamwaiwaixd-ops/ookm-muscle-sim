@@ -12,7 +12,7 @@
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <title>OOKM Muscle Sim — 肌肉長度教學模擬器</title>
-  <link rel="stylesheet" href="./css/styles.css?v=25" />
+  <link rel="stylesheet" href="./css/styles.css?v=26" />
 </head>
 <body>
   <header class="app-header">
@@ -275,21 +275,21 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=25"></script>
+  <script type="module" src="./js/app.js?v=26"></script>
 
-  <div id="ookmDiag" style="position:fixed;right:8px;bottom:8px;z-index:9999;pointer-events:none;background:rgba(2,6,23,.82);color:#7dd3fc;font:11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,.45)">v25</div>
+  <div id="ookmDiag" style="position:fixed;right:8px;bottom:8px;z-index:9999;pointer-events:none;background:rgba(2,6,23,.82);color:#7dd3fc;font:11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,.45)">v26</div>
   <script>
   (function(){
     var badge=document.getElementById('ookmDiag');
     function show(msg){ if(badge) badge.textContent=msg; }
-    window.addEventListener('error',function(e){ show('v25 error: '+String(e.message||e.type).slice(0,90)); },true);
-    window.addEventListener('unhandledrejection',function(e){ show('v25 error: '+String(e.reason&&e.reason.message||e.reason).slice(0,90)); });
+    window.addEventListener('error',function(e){ show('v26 error: '+String(e.message||e.type).slice(0,90)); },true);
+    window.addEventListener('unhandledrejection',function(e){ show('v26 error: '+String(e.reason&&e.reason.message||e.reason).slice(0,90)); });
     document.addEventListener('click',function(e){
       var t=e.target; var name=(t&&(t.id||t.className&&String(t.className).split(' ')[0]||t.tagName))||'?';
-      show('v25 tap:'+name);
+      show('v26 tap:'+name);
     },true);
     setTimeout(function(){
-      if(!window.__ookmBooted) show('v25 未載入完成，請重新整理');
+      if(!window.__ookmBooted) show('v26 未載入完成，請重新整理');
     },5000);
   })();
   </script>

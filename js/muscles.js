@@ -13,7 +13,7 @@
  * Lower-body and trunk muscles use sagittal moment-arm style formulas.
  */
 
-import { armFrame, v3, add3, scale3, dist3 } from './kinematics3d.js?v=25';
+import { armFrame, v3, add3, scale3, dist3 } from './kinematics3d.js?v=26';
 
 export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const RAD = Math.PI / 180;
