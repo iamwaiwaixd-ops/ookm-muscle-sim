@@ -1,10 +1,10 @@
-const CACHE_NAME = 'ookm-muscle-sim-v21';
+const CACHE_NAME = 'ookm-muscle-sim-v22';
 
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css',
+  './css/styles.css?v=22',
   './js/i18n.js',
   './js/kinematics3d.js',
   './js/muscles.js',
@@ -12,7 +12,7 @@ const APP_SHELL = [
   './js/skeleton.js',
   './js/miniview.js',
   './js/resistanceCurve.js',
-  './js/app.js',
+  './js/app.js?v=22',
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
@@ -37,10 +37,16 @@ self.addEventListener('activate', (event) => {
 });
 
 // Network-first with automatic cache update and instant offline fallback
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  const fresh = event.request.mode === 'navigate' || /\.(?:html|js|css)$/.test(url.pathname);
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, fresh ? { cache: 'no-cache' } : undefined)
       .then((response) => {
         if (response && response.status === 200 && response.type === 'basic') {
           const copy = response.clone();

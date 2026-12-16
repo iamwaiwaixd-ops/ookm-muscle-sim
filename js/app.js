@@ -1,10 +1,10 @@
-import { createTranslator } from './i18n.js';
-import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js';
-import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js';
+import { createTranslator } from './i18n.js?v=22';
+import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=22';
+import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=22';
 
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
-import { renderSkeletonScene, STATE_COLORS } from './skeleton.js';
-import { renderMiniView } from './miniview.js';
+import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=22';
+import { renderMiniView } from './miniview.js?v=22';
 import {
   computeResistanceCurve,
   sampleCurveTorque,
@@ -16,9 +16,13 @@ import {
   stancePctToPulleyX3D,
   pulleyHeightToSvgY,
   classifyLiveCurveProfile,
-} from './resistanceCurve.js';
+} from './resistanceCurve.js?v=22';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
+const safeStorage = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); } catch {} },
+};
 
 const FREE_PRESETS = {
   neutral: { bodyTilt: 0, spine: 0, shoulder: 10, plane: 0, rot: 0, elbow: 12, hip: 4, knee: 6, ankle: 0 },
@@ -41,7 +45,7 @@ const JOINT_CONFIGS = [
 ];
 
 const state = {
-  lang: localStorage.getItem(STORAGE_LANG_KEY) === 'en' ? 'en' : 'zh',
+  lang: safeStorage.get(STORAGE_LANG_KEY) === 'en' ? 'en' : 'zh',
   mode: 'exercise', // 'exercise' | 'free'
   selectedMuscleId: 'chest',
   selectedExerciseId: 'barbell_bench_press',
@@ -786,9 +790,25 @@ function animLoop(now) {
 
 function setupPWA() {
   if ('serviceWorker' in navigator) {
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloaded) return;
+      swReloaded = true;
+      window.location.reload();
+    });
     navigator.serviceWorker
-      .register('./sw.js')
-      .then(() => {
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((registration) => {
+        registration.update().catch(() => {});
+        if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+        registration.addEventListener('updatefound', () => {
+          const worker = registration.installing;
+          if (worker) worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              worker.postMessage({ type: 'SKIP_WAITING' });
+            }
+          });
+        });
         state.isOfflineReady = true;
         dom.offlineBadge.hidden = false;
       })
@@ -808,7 +828,7 @@ function setupPWA() {
     dom.installBtn.hidden = true;
   });
 
-  dom.installBtn.addEventListener('click', async () => {
+  dom.installBtn?.addEventListener('click', async () => {
     if (!state.deferredInstallPrompt) return;
     state.deferredInstallPrompt.prompt();
     await state.deferredInstallPrompt.userChoice;
@@ -818,9 +838,9 @@ function setupPWA() {
 }
 
 function bindEvents() {
-  dom.langToggle.addEventListener('click', () => {
+  dom.langToggle?.addEventListener('click', () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
-    localStorage.setItem(STORAGE_LANG_KEY, state.lang);
+    safeStorage.set(STORAGE_LANG_KEY, state.lang);
     resetExercisePlayback(getCurrentExercise());
   renderStaticText();
     renderMusclePills();
@@ -833,14 +853,14 @@ function bindEvents() {
     renderFrame(false);
   });
 
-  dom.tabExercise.addEventListener('click', () => {
+  dom.tabExercise?.addEventListener('click', () => {
     state.mode = 'exercise';
     state.prevNorms = null;
     updateModeVisibility();
     renderFrame(false);
   });
 
-  dom.tabFree.addEventListener('click', () => {
+  dom.tabFree?.addEventListener('click', () => {
     state.mode = 'free';
     state.isPlaying = false;
     state.tween = null;
@@ -851,7 +871,7 @@ function bindEvents() {
     renderFrame(false);
   });
 
-  dom.btnPlay.addEventListener('click', () => {
+  dom.btnPlay?.addEventListener('click', () => {
     if (state.customPoseOverride) {
       state.customPoseOverride = null;
       syncSlidersToPose();
@@ -865,14 +885,14 @@ function bindEvents() {
     }
   });
 
-  dom.btnSpeed.addEventListener('click', () => {
+  dom.btnSpeed?.addEventListener('click', () => {
     const speeds = [0.5, 1, 1.5];
     const nextIdx = (speeds.indexOf(state.speed) + 1) % speeds.length;
     state.speed = speeds[nextIdx];
     dom.btnSpeed.textContent = `${state.speed}x`;
   });
 
-  dom.repSlider.addEventListener('input', () => {
+  dom.repSlider?.addEventListener('input', () => {
     state.isPlaying = false;
     state.tween = null;
     state.customPoseOverride = null;
@@ -884,12 +904,12 @@ function bindEvents() {
     scheduleIdleIsometricReset();
   });
 
-  dom.btnJumpLongest.addEventListener('click', () => tweenProgressTo(0));
-  dom.btnJumpMid.addEventListener('click', () => tweenProgressTo(0.5));
-  dom.btnJumpShortest.addEventListener('click', () => tweenProgressTo(1));
+  dom.btnJumpLongest?.addEventListener('click', () => tweenProgressTo(0));
+  dom.btnJumpMid?.addEventListener('click', () => tweenProgressTo(0.5));
+  dom.btnJumpShortest?.addEventListener('click', () => tweenProgressTo(1));
 
   if (dom.pulleySlider) {
-    dom.pulleySlider.addEventListener('input', () => {
+    dom.pulleySlider?.addEventListener('input', () => {
       state.pulleyHeightOverride = Number(dom.pulleySlider.value);
       renderFrame(false);
     });
@@ -902,35 +922,35 @@ function bindEvents() {
     });
   });
   if (dom.btnPulleyReset) {
-    dom.btnPulleyReset.addEventListener('click', () => {
+    dom.btnPulleyReset?.addEventListener('click', () => {
       state.pulleyHeightOverride = null;
       renderFrame(false);
     });
   }
 
-  dom.btnResetExercise.addEventListener('click', () => {
+  dom.btnResetExercise?.addEventListener('click', () => {
     state.customPoseOverride = null;
     resetExercisePlayback(getCurrentExercise());
     syncSlidersToPose();
     renderFrame(false);
   });
 
-  dom.fineTuneDetails.addEventListener('toggle', () => {
+  dom.fineTuneDetails?.addEventListener('toggle', () => {
     state.fineTuneOpen = dom.fineTuneDetails.open;
     if (state.fineTuneOpen) syncSlidersToPose();
   });
 
-  dom.toggleAllMuscles.addEventListener('change', () => {
+  dom.toggleAllMuscles?.addEventListener('change', () => {
     state.showAllMuscles = dom.toggleAllMuscles.checked;
     renderFrame(false);
   });
 
-  dom.toggleForceVector.addEventListener('change', () => {
+  dom.toggleForceVector?.addEventListener('change', () => {
     state.showForceVector = dom.toggleForceVector.checked;
     renderFrame(false);
   });
 
-  dom.toggleAngles.addEventListener('change', () => {
+  dom.toggleAngles?.addEventListener('change', () => {
     state.showAngles = dom.toggleAngles.checked;
     renderFrame(false);
   });
@@ -942,19 +962,19 @@ function bindEvents() {
     renderFrame(false);
     scheduleIdleIsometricReset();
   };
-  dom.presetNeutral.addEventListener('click', () => applyFreePreset('neutral'));
-  dom.presetOverhead.addEventListener('click', () => applyFreePreset('overhead'));
-  dom.presetSquat.addEventListener('click', () => applyFreePreset('squat'));
-  dom.presetHinge.addEventListener('click', () => applyFreePreset('hinge'));
-  dom.presetCurl.addEventListener('click', () => applyFreePreset('curl'));
-  dom.presetLateral.addEventListener('click', () => applyFreePreset('lateral'));
-  dom.miniViewToggle.addEventListener('click', () => {
+  dom.presetNeutral?.addEventListener('click', () => applyFreePreset('neutral'));
+  dom.presetOverhead?.addEventListener('click', () => applyFreePreset('overhead'));
+  dom.presetSquat?.addEventListener('click', () => applyFreePreset('squat'));
+  dom.presetHinge?.addEventListener('click', () => applyFreePreset('hinge'));
+  dom.presetCurl?.addEventListener('click', () => applyFreePreset('curl'));
+  dom.presetLateral?.addEventListener('click', () => applyFreePreset('lateral'));
+  dom.miniViewToggle?.addEventListener('click', () => {
     const ex = state.mode === 'exercise' ? getCurrentExercise() : null;
     const current = state.miniViewOverride || (ex && ex.planeView) || 'front';
     state.miniViewOverride = current === 'top' ? 'front' : 'top';
     renderFrame(false);
   });
-  dom.btnResetFree.addEventListener('click', () => {
+  dom.btnResetFree?.addEventListener('click', () => {
     state.spotlightMuscleId = null;
     applyFreePreset('neutral');
   });
@@ -969,19 +989,19 @@ function bindEvents() {
     ].forEach(([key, el]) => el.classList.toggle('active', key === f));
     renderFrame(false);
   };
-  dom.filterAll.addEventListener('click', () => setFilter('all'));
-  dom.filterUpper.addEventListener('click', () => setFilter('upper'));
-  dom.filterLower.addEventListener('click', () => setFilter('lower'));
-  dom.filterCore.addEventListener('click', () => setFilter('core'));
+  dom.filterAll?.addEventListener('click', () => setFilter('all'));
+  dom.filterUpper?.addEventListener('click', () => setFilter('upper'));
+  dom.filterLower?.addEventListener('click', () => setFilter('lower'));
+  dom.filterCore?.addEventListener('click', () => setFilter('core'));
 
   // Info / Disclaimer modal
-  dom.infoBtn.addEventListener('click', () => {
+  dom.infoBtn?.addEventListener('click', () => {
     dom.infoModal.hidden = false;
   });
-  dom.modalClose.addEventListener('click', () => {
+  dom.modalClose?.addEventListener('click', () => {
     dom.infoModal.hidden = true;
   });
-  dom.infoModal.addEventListener('click', (e) => {
+  dom.infoModal?.addEventListener('click', (e) => {
     if (e.target === dom.infoModal) dom.infoModal.hidden = true;
   });
 }
@@ -1029,19 +1049,29 @@ function init() {
     }
   } catch {}
 
-  resetExercisePlayback(getCurrentExercise());
-  renderStaticText();
-  renderMusclePills();
-  renderExerciseCards();
-  renderTeachingCard();
-  buildJointSliders(dom.exSlidersContainer, 'ex');
-  buildJointSliders(dom.freeSlidersContainer, 'free');
-  updatePlayButton();
-  updateModeVisibility();
-  bindEvents();
-  setupPWA();
-  renderFrame(false);
+  // Bind controls first: a render error must never leave every button dead
+  // (mobile Chrome with a stale/mixed cache hit exactly that failure).
+  try { bindEvents(); } catch (err) { console.error(err); }
+  try { setupPWA(); } catch (err) { console.error(err); }
+  for (const step of [
+    () => resetExercisePlayback(getCurrentExercise()),
+    renderStaticText,
+    renderMusclePills,
+    renderExerciseCards,
+    renderTeachingCard,
+    () => buildJointSliders(dom.exSlidersContainer, 'ex'),
+    () => buildJointSliders(dom.freeSlidersContainer, 'free'),
+    updatePlayButton,
+    updateModeVisibility,
+    () => renderFrame(false),
+  ]) {
+    try { step(); } catch (err) { console.error(err); }
+  }
   requestAnimationFrame(animLoop);
 }
 
-document.addEventListener('DOMContentLoaded', init);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init, { once: true });
+} else {
+  init();
+}

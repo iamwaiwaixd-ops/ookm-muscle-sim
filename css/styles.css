@@ -1534,3 +1534,20 @@ input[type="range"]::-moz-range-thumb {
   accent-color: #38bdf8;
   margin: 0;
 }
+
+
+/* v22 mobile Chrome touch fix: no hidden overlay may intercept taps */
+[hidden] { display: none !important; }
+button, a, label, input, summary, .exercise-card, .muscle-pill, .muscle-stat-card {
+  touch-action: manipulation;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+button { user-select: none; -webkit-user-select: none; }
+.stage-floating-tags, .stage-hud, .hud-length-track, .peak-range-bar { pointer-events: none; }
+.modal-backdrop { pointer-events: auto; }
+.app-main, .app-footer { position: relative; z-index: 1; }
+@media (max-width: 860px) {
+  html, body { background-attachment: scroll; }
+  .app-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
