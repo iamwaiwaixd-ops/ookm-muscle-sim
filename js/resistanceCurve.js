@@ -8,9 +8,9 @@
  * horizontal lifts, frontal plane for lateral raises, 2D sagittal plane otherwise).
  */
 
-import { sampleExercisePose } from './exercises.js?v=23';
-import { solveKinematics } from './skeleton.js?v=23';
-import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=23';
+import { sampleExercisePose } from './exercises.js?v=24';
+import { solveKinematics } from './skeleton.js?v=24';
+import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=24';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -76,7 +76,7 @@ export function getDefaultPulleyHeight(ex) {
   if (p === 'cable_mid_front' || p === 'cable_rear' || p === 'cable_front_side') return 58;
   if (p === 'seated_cable_row') return 38;
   if (p === 'cable_low_hip') return 35;
-  if (p === 'cable_low_behind') return 12;
+  if (p === 'cable_low_behind' || p === 'cable_low_behind_far') return 12;
   return 50;
 }
 
@@ -177,6 +177,9 @@ function resolvePulley2D(ex, joints) {
   if (prop === 'cable_low_behind') {
     return { x: Math.max(18, joints.hip.x - 86), y: GROUND_Y - 12 };
   }
+  if (prop === 'cable_low_behind_far') {
+    return { x: Math.max(18, joints.hip.x - 128), y: GROUND_Y - 12 };
+  }
   if (prop === 'cable_crunch_rig') {
     return { x: joints.hip.x + 8, y: 22 };
   }
@@ -270,7 +273,7 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   const handW = trunkToWorld3D(handTrunk3, upperTilt);
   const elbowW = trunkToWorld3D(F3.elbow, upperTilt);
 
-  if (id === 'barbell_bench_press' || id === 'incline_chest_press' || id === 'incline_bench_press_fd') {
+  if (id === 'barbell_bench_press' || id === 'incline_chest_press') {
     // Gravity along world (0, -1, 0): 3D horizontal moment arm from shoulder to load
     // For barbell/DB press, shoulder torque is proportional to horizontal distance of elbow/hand from shoulder.
     const loadW = v3((elbowW.x + handW.x) * 0.5, (elbowW.y + handW.y) * 0.5, (elbowW.z + handW.z) * 0.5);
@@ -366,6 +369,21 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     const pulley = { x: joints.hip.x - 128, y: hasCustomPulley ? customY2D : (joints.hip.y + 38) };
     const fHat = unit2(pulley.x - loadPt.x, pulley.y - loadPt.y);
     return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
+  }
+
+  if (id === 'cable_overhead_front_raise') {
+    // Signed shoulder-flexion moment: cable from low far behind loads the early
+    // lengthened sweep, then the line of pull aligns with the overhead arm.
+    // Clamp assistive moments at the deepest extension / overhead ends to zero
+    // instead of mirroring them with an absolute value.
+    const pulley = resolvePulley2D(ex, joints);
+    const py = hasCustomPulley ? customY2D : pulley.y;
+    return perpendicularCableMomentArm2D(
+      joints.shoulder,
+      joints.hand,
+      { x: pulley.x, y: py },
+      +1
+    );
   }
 
   if (id === 'squat_quads') {

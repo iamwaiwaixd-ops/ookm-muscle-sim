@@ -1,5 +1,5 @@
-import { MUSCLES, MUSCLE_MAP } from './muscles.js?v=23';
-import { armFrame, ARM_CM } from './kinematics3d.js?v=23';
+import { MUSCLES, MUSCLE_MAP } from './muscles.js?v=24';
+import { armFrame, ARM_CM } from './kinematics3d.js?v=24';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -546,6 +546,15 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
     joints.pulleyPt = { x: px, y: py };
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
+  } else if (prop === 'cable_low_behind_far') {
+    // Low pulley far behind body (stepped-forward cable overhead front raise:
+    // horizontal cable component loads the lengthened early sweep, then tapers overhead)
+    const px = Math.max(18, joints.hip.x - 128);
+    const py = pyOr(gY - 12);
+    joints.pulleyPt = { x: px, y: py };
+    layer.appendChild(el('rect', { x: px - 6, y: 42, width: 10, height: gY - 42, rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5, opacity: 0.72 }));
+    layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2.2, 'stroke-dasharray': '4 3', opacity: 0.85 }));
+    layer.appendChild(el('circle', { cx: px, cy: py, r: 6.5, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (prop === 'cable_crunch_rig') {
     // Overhead pulley directly above kneeling torso so moment arm increases with spinal flexion
     const px = joints.hip.x + 8;
