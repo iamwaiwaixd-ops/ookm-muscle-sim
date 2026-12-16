@@ -1,10 +1,10 @@
-import { createTranslator } from './i18n.js?v=24';
-import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=24';
-import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=24';
+import { createTranslator } from './i18n.js?v=25';
+import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=25';
+import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=25';
 
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
-import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=24';
-import { renderMiniView } from './miniview.js?v=24';
+import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=25';
+import { renderMiniView } from './miniview.js?v=25';
 import {
   computeResistanceCurve,
   sampleCurveTorque,
@@ -16,7 +16,7 @@ import {
   stancePctToPulleyX3D,
   pulleyHeightToSvgY,
   classifyLiveCurveProfile,
-} from './resistanceCurve.js?v=24';
+} from './resistanceCurve.js?v=25';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
 const safeStorage = {
@@ -755,13 +755,41 @@ function tweenProgressTo(targetProgress) {
 
 let lastTick = performance.now();
 let lastRenderAt = 0;
+// v25: keep the main thread responsive during playback on WebKit (iOS Chrome).
+// Each animated frame's style/layout/paint can cost far more than the frame
+// budget there, so a fixed 30fps cap still left zero idle time and taps were
+// never dispatched (even Pause). Two guards, no change to the motion itself:
+//  1) input priority: any touch/pointer down suspends rendering briefly so the
+//     tap's click is handled immediately;
+//  2) adaptive budget: measure the real cost of a rendered frame (gap until the
+//     next rAF) and wait at least that long again before the next render, so
+//     the main thread is idle >= ~50% of the time.
+let inputHoldUntil = 0;
+let prevRafAt = 0;
+let renderedLastRaf = false;
+let frameCost = 0;
+const holdForInput = () => { inputHoldUntil = performance.now() + 350; };
+document.addEventListener('pointerdown', holdForInput, { capture: true, passive: true });
+document.addEventListener('touchstart', holdForInput, { capture: true, passive: true });
 function animLoop(now) {
   requestAnimationFrame(animLoop);
-  // Cap rendering at ~30fps: rebuilding the SVG scene every 60fps frame can
-  // saturate the main thread in iOS Chrome (WKWebView) and swallow taps.
-  if (now - lastRenderAt < 33) return;
+  if (renderedLastRaf && prevRafAt) {
+    const cost = now - prevRafAt;
+    frameCost = frameCost ? frameCost * 0.7 + cost * 0.3 : cost;
+  }
+  prevRafAt = now;
+  renderedLastRaf = false;
+  if (now < inputHoldUntil) {
+    lastTick = now; // resume without a jump after the hold
+    return;
+  }
+  // Cap rendering at ~30fps, and further when frames are expensive.
+  if (now - lastRenderAt < Math.max(33, frameCost * 2)) return;
   lastRenderAt = now;
-  const dt = Math.min((now - lastTick) / 1000, 0.08);
+  renderedLastRaf = true;
+  // dt cap raised from 0.08s so wall-clock playback speed is unchanged when the
+  // adaptive budget spaces renders out on slow devices.
+  const dt = Math.min((now - lastTick) / 1000, 0.25);
   lastTick = now;
 
   if (state.mode === 'exercise' && state.tween) {
