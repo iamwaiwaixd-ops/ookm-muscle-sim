@@ -1,10 +1,10 @@
-import { createTranslator } from './i18n.js?v=30';
-import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=30';
-import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=30';
+import { createTranslator } from './i18n.js?v=31';
+import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=31';
+import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=31';
 
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
-import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=30';
-import { renderMiniView } from './miniview.js?v=30';
+import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=31';
+import { renderMiniView } from './miniview.js?v=31';
 import {
   computeResistanceCurve,
   computeRawMomentArm,
@@ -17,7 +17,7 @@ import {
   stancePctToPulleyX3D,
   pulleyHeightToSvgY,
   classifyLiveCurveProfile,
-} from './resistanceCurve.js?v=30';
+} from './resistanceCurve.js?v=31';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
 const safeStorage = {

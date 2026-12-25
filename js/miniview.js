@@ -4,9 +4,9 @@
  *   'front' = frontal-plane view from the front: abduction / adduction
  * Both arms are drawn (mirrored), using the same 3D arm model as the side view.
  */
-import { hand3, HALF_SHOULDERS, CM } from './constraints.js?v=30';
-import { renderSkeletonScene, solveExerciseFrame } from './skeleton.js?v=30';
-import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js?v=30';
+import { hand3, HALF_SHOULDERS, CM } from './constraints.js?v=31';
+import { renderSkeletonScene, solveExerciseFrame } from './skeleton.js?v=31';
+import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js?v=31';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';

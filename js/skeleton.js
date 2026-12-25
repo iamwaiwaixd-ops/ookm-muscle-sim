@@ -1,7 +1,7 @@
-import { priorityTranslation, priorityFrame, drawPriorityEquipment, drawPriorityForce } from './priority1.js?v=30';
-import { hand3, CM as SVG_CM, HALF_SHOULDERS, NECK, HEAD_RADIUS } from './constraints.js?v=30';
-import { MUSCLES, MUSCLE_MAP } from './muscles.js?v=30';
-import { armFrame } from './kinematics3d.js?v=30';
+import { priorityTranslation, priorityFrame, drawPriorityEquipment, drawPriorityForce } from './priority1.js?v=31';
+import { hand3, CM as SVG_CM, HALF_SHOULDERS, NECK, HEAD_RADIUS } from './constraints.js?v=31';
+import { MUSCLES, MUSCLE_MAP } from './muscles.js?v=31';
+import { armFrame } from './kinematics3d.js?v=31';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
