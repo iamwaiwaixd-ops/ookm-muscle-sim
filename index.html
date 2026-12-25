@@ -22,8 +22,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="./css/styles.css?v=27" />
-  <link rel="stylesheet" href="./css/theme-bold-v3.css?v=27" />
+  <link rel="stylesheet" href="./css/styles.css?v=28" />
+  <link rel="stylesheet" href="./css/theme-bold-v3.css?v=28" />
 </head>
 <body>
   <header class="app-header">
@@ -347,21 +347,21 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=27"></script>
+  <script type="module" src="./js/app.js?v=28"></script>
 
-  <div id="ookmDiag" style="position:fixed;right:8px;bottom:8px;z-index:9999;pointer-events:none;background:rgba(2,6,23,.82);color:#7dd3fc;font:11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,.45)">v27</div>
+  <div id="ookmDiag" style="position:fixed;right:8px;bottom:8px;z-index:9999;pointer-events:none;background:rgba(2,6,23,.82);color:#7dd3fc;font:11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,.45)">v28</div>
   <script>
   (function(){
     var badge=document.getElementById('ookmDiag');
     function show(msg){ if(badge) badge.textContent=msg; }
-    window.addEventListener('error',function(e){ show('v27 error: '+String(e.message||e.type).slice(0,90)); },true);
-    window.addEventListener('unhandledrejection',function(e){ show('v27 error: '+String(e.reason&&e.reason.message||e.reason).slice(0,90)); });
+    window.addEventListener('error',function(e){ show('v28 error: '+String(e.message||e.type).slice(0,90)); },true);
+    window.addEventListener('unhandledrejection',function(e){ show('v28 error: '+String(e.reason&&e.reason.message||e.reason).slice(0,90)); });
     document.addEventListener('click',function(e){
       var t=e.target; var name=(t&&(t.id||t.className&&String(t.className).split(' ')[0]||t.tagName))||'?';
-      show('v27 tap:'+name);
+      show('v28 tap:'+name);
     },true);
     setTimeout(function(){
-      if(!window.__ookmBooted) show('v27 未載入完成，請重新整理');
+      if(!window.__ookmBooted) show('v28 未載入完成，請重新整理');
     },5000);
   })();
   </script>

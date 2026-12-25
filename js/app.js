@@ -130,12 +130,19 @@ function getChestRegionBadgeInfo(cr) {
   return null;
 }
 
+function getMuscleLengthKey(ml) {
+  if (ml === 'lengthened') return 'mlLengthened';
+  if (ml === 'shortened') return 'mlShortened';
+  if (ml === 'machine') return 'mlMachine';
+  return 'mlMid';
+}
+function hardestText(ex) {
+  return (ex.hardest_label && ex.hardest_label[state.lang]) || ex.hardest_at || '';
+}
 function renderDualBadgesHtml(ex) {
-  const tp = getTensionBadgeInfo(ex.tension_position);
-  const rp = getProfileBadgeInfo(ex.resistance_profile);
   const cr = getChestRegionBadgeInfo(ex.chest_region);
   const crHtml = cr ? `<span class="pos-badge ${cr.cls}">${t(cr.key)}</span>` : '';
-  return `<div class="ex-badges">${crHtml}<span class="pos-badge ${tp.cls}">${t(tp.key)}</span><span class="pos-badge ${rp.cls}">${t(rp.key)}</span></div>`;
+  return `<div class="ex-badges">${crHtml}<span class="pos-badge tp-overall">${t('hardestPrefix')}${hardestText(ex)}</span><span class="pos-badge rp-overall">${t('muscleLengthPrefix')}${t(getMuscleLengthKey(ex.muscle_length))}</span></div>`;
 }
 
 function getTrainingLogUrl(ex) {
@@ -487,9 +494,7 @@ function renderTeachingCard() {
   }
   if (dom.v3HeroTags) {
     const cr = getChestRegionBadgeInfo(ex.chest_region);
-    const tp = getTensionBadgeInfo(ex.tension_position);
-    const rp = getProfileBadgeInfo(ex.resistance_profile);
-    dom.v3HeroTags.textContent = [cr ? t(cr.key) : null, t(tp.key), t(rp.key)].filter(Boolean).join(' · ');
+    dom.v3HeroTags.textContent = [cr ? t(cr.key) : null, `${t('hardestPrefix')}${hardestText(ex)}`, `${t('muscleLengthPrefix')}${t(getMuscleLengthKey(ex.muscle_length))}`].filter(Boolean).join(' · ');
   }
 }
 
