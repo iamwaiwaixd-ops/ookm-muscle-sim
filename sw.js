@@ -1,27 +1,21 @@
-const CACHE_NAME = 'ookm-muscle-sim-v28';
+const CACHE_NAME = 'ookm-muscle-sim-v29';
 
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=28',
-  './css/theme-bold-v3.css?v=28',
-  './js/i18n.js?v=28',
-  './js/kinematics3d.js?v=28',
-  './js/muscles.js?v=28',
-  './js/exercises.js?v=28',
-  './js/skeleton.js?v=28',
-  './js/miniview.js?v=28',
-  './js/resistanceCurve.js?v=28',
-  './js/app.js?v=28',
+  './css/styles.css?v=29',
+  './js/i18n.js?v=29',
+  './js/kinematics3d.js?v=29',
+  './js/muscles.js?v=29',
+  './js/exercises.js?v=29',
+  './js/skeleton.js?v=29',
+  './js/miniview.js?v=29',
+  './js/resistanceCurve.js?v=29',
+  './js/app.js?v=29',
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
-  './assets/theme-bold/ookm-logo-lockup.svg',
-  './assets/theme-bold/ookm-logo-mark.svg',
-  './assets/theme-bold/bg-gym-desktop.webp',
-  './assets/theme-bold/bg-gym-mobile.webp',
-  './assets/theme-bold/BebasNeue-Bold.otf',
 ];
 
 self.addEventListener('install', (event) => {
