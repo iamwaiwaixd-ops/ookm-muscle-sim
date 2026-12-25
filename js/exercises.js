@@ -1,5 +1,5 @@
-import { priorityPose } from './priority1.js?v=30';
-import { constrainPose } from './constraints.js?v=30';
+import { priorityPose } from './priority1.js?v=31';
+import { constrainPose } from './constraints.js?v=31';
 
 /**
  * Complete catalog of 43 exercises across 13 muscle groups.
@@ -17,10 +17,16 @@ import { constrainPose } from './constraints.js?v=30';
  */
 
 const SHARED_KEYFRAMES = {
+  // Forearm kept world-vertical (elbow stacked under wrist) at every keyframe:
+  // elbow = acos(humerus · worldUp), rot solved so forearm direction = world up
+  // in the trunk frame (bodyTilt -60 -> (cos30, sin30, 0)). Extra keyframes at
+  // 0.25/0.75 keep interpolation within ~1.7° of vertical (was 21° at bottom).
   incline_press: [
-    { t: 0, bodyTilt: -60, spine: 0, neck: 6, shoulder: 46, plane: 72, rot: 74, elbow: 112, hip: 32, knee: 88, ankle: 0 },
-    { t: 0.5, bodyTilt: -60, spine: 0, neck: 6, shoulder: 80, plane: 48, rot: 61, elbow: 68, hip: 32, knee: 88, ankle: 0 },
-    { t: 1, bodyTilt: -60, spine: 0, neck: 6, shoulder: 114, plane: 22, rot: 54, elbow: 22, hip: 32, knee: 88, ankle: 0 },
+    { t: 0, bodyTilt: -60, spine: 0, neck: 6, shoulder: 46, plane: 72, rot: 56.48, elbow: 98.91, hip: 32, knee: 88, ankle: 0 },
+    { t: 0.25, bodyTilt: -60, spine: 0, neck: 6, shoulder: 63, plane: 60, rot: 49.43, elbow: 80.86, hip: 32, knee: 88, ankle: 0 },
+    { t: 0.5, bodyTilt: -60, spine: 0, neck: 6, shoulder: 80, plane: 48, rot: 47.34, elbow: 61.06, hip: 32, knee: 88, ankle: 0 },
+    { t: 0.75, bodyTilt: -60, spine: 0, neck: 6, shoulder: 97, plane: 35, rot: 50.48, elbow: 40.09, hip: 32, knee: 88, ankle: 0 },
+    { t: 1, bodyTilt: -60, spine: 0, neck: 6, shoulder: 114, plane: 22, rot: 68.14, elbow: 20.46, hip: 32, knee: 88, ankle: 0 },
   ],
   face_pull: [
     { t: 0, bodyTilt: -4, spine: 0, neck: 0, shoulder: 90, plane: 4, rot: 80, elbow: 6, hip: 4, knee: 10, ankle: 2, scapRetract: -0.85 },
@@ -77,16 +83,16 @@ export const EXERCISES = [
     notes: {
       zh: {
         summary: '30° 上斜凳（軀幹與椅背相對水平面呈 30°）最精準針對鎖骨束（上胸）並兼顧前三角；啞鈴全程逆重力垂直地面向上推（前臂保持垂直，而非垂直於軀幹向前推），底部離上胸時肩水平力臂最大，屬拉長位＋下降型。',
-        peak: '底部拉長段（0–25%），垂直地面直上推至肩正上方、手肘微曲約 22° 軟鎖定保留張力。',
+        peak: '底部拉長段（0–25%），垂直地面直上推至肩正上方、手肘微曲約 20° 軟鎖定保留張力。',
         longest: '啞鈴下放至上胸／鎖骨兩側、前臂保持垂直地面、手肘位於手腕正下方時。',
-        shortest: '啞鈴垂直地面直上推至肩關節正上方、手肘微曲約 22° 軟鎖定時。',
+        shortest: '啞鈴垂直地面直上推至肩關節正上方、手肘微曲約 20° 軟鎖定時。',
         cue: '頭背貼穩 30° 上斜椅背，前臂全程對齊重力垂直線向上直推，勿向身體前方漂移或鎖死手肘。',
       },
       en: {
         summary: 'A 30° incline bench (torso 30° from horizontal) optimally biases the clavicular (upper) chest while loading the front delts; arms press vertically straight up against gravity (not perpendicular to the torso / forward), peaking in moment arm at the stretched bottom — lengthened + descending.',
-        peak: 'Bottom stretched range (0–25%); press vertically over the shoulders and stop at a ~22° soft elbow bend.',
+        peak: 'Bottom stretched range (0–25%); press vertically over the shoulders and stop at a ~20° soft elbow bend.',
         longest: 'Dumbbells lowered beside the upper chest/clavicle with vertical forearms (elbows stacked under wrists).',
-        shortest: 'Dumbbells pressed straight up over the shoulders (~22° soft elbow lockout).',
+        shortest: 'Dumbbells pressed straight up over the shoulders (~20° soft elbow lockout).',
         cue: 'Keep head and upper back against the 30° pad, stack wrists over elbows, and press straight up against gravity.',
       },
     },

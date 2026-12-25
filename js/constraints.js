@@ -1,7 +1,7 @@
 // Inverse kinematics for prescribed contacts. All limits are in the v28
 // skeleton's SVG units. Express the result as ordinary pose angles so the
 // sliders, muscle models, secondary projections and curve sample the same pose.
-import { ARM_CM, armFrame, dot3, cross3, len3, scale3, sub3, add3, v3 } from './kinematics3d.js?v=30';
+import { ARM_CM, armFrame, dot3, cross3, len3, scale3, sub3, add3, v3 } from './kinematics3d.js?v=31';
 
 const rad = Math.PI / 180;
 const acos = x => Math.acos(Math.max(-1, Math.min(1, x)));

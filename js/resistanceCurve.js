@@ -1,4 +1,4 @@
-import { priorityFrame } from './priority1.js?v=30';
+import { priorityFrame } from './priority1.js?v=31';
 /**
  * Physics-based Resistance Curve (Relative Joint Torque vs ROM) calculator & SVG renderer.
  *
@@ -9,9 +9,9 @@ import { priorityFrame } from './priority1.js?v=30';
  * horizontal lifts, frontal plane for lateral raises, 2D sagittal plane otherwise).
  */
 
-import { sampleExercisePose } from './exercises.js?v=30';
-import { solveKinematics, solveExerciseFrame } from './skeleton.js?v=30';
-import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=30';
+import { sampleExercisePose } from './exercises.js?v=31';
+import { solveKinematics, solveExerciseFrame } from './skeleton.js?v=31';
+import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=31';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
