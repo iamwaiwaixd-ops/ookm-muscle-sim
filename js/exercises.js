@@ -1,3 +1,6 @@
+import { priorityPose } from './priority1.js?v=30';
+import { constrainPose } from './constraints.js?v=30';
+
 /**
  * Complete catalog of 43 exercises across 13 muscle groups.
  *
@@ -90,6 +93,7 @@ export const EXERCISES = [
   },
   {
     id: 'barbell_bench_press',
+    constrained: true,
     muscleId: 'chest',
     chest_region: 'mid',
     wger_id: 'wger-73',
@@ -106,11 +110,12 @@ export const EXERCISES = [
     forceType: 'gravity',
     forceAngleDeg: 90,
     startAt: 1,
+    planeView: 'front',
     name: { zh: '槓鈴平胸臥推', en: 'Barbell Bench Press' },
     keyframes: [
-      { t: 0, bodyTilt: -90, spine: -8, neck: 0, shoulder: 64, plane: 82, rot: 90, elbow: 96, hip: -24, knee: 58, ankle: 8 },
-      { t: 0.5, bodyTilt: -90, spine: -6, neck: 0, shoulder: 77, plane: 52, rot: 90, elbow: 60, hip: -24, knee: 58, ankle: 8 },
-      { t: 1, bodyTilt: -90, spine: -5, neck: 0, shoulder: 89, plane: 22, rot: 90, elbow: 22, hip: -24, knee: 58, ankle: 8 },
+      { t: 0, bodyTilt: -90, spine: 0, neck: 0, shoulder: 64, plane: 82, rot: 90, elbow: 96, hip: -8, knee: 82, ankle: 0 },
+      { t: 0.5, bodyTilt: -90, spine: 0, neck: 0, shoulder: 77, plane: 52, rot: 90, elbow: 60, hip: -8, knee: 82, ankle: 0 },
+      { t: 1, bodyTilt: -90, spine: 0, neck: 0, shoulder: 89, plane: 22, rot: 90, elbow: 22, hip: -8, knee: 82, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -259,6 +264,7 @@ export const EXERCISES = [
   },
   {
     id: 'lat_pulldown',
+    constrained: true,
     muscleId: 'lats',
     wger_id: 'wger-1510',
     synergists: ['biceps', 'upper_back'],
@@ -276,9 +282,9 @@ export const EXERCISES = [
     planeNote: 'planeNoteFrontal',
     name: { zh: '高位下拉', en: 'Lat Pulldown' },
     keyframes: [
-      { t: 0, bodyTilt: -6, spine: 0, neck: 0, shoulder: 164, plane: 72, rot: 12, elbow: 12, hip: 86, knee: 90, ankle: 0 },
-      { t: 0.5, bodyTilt: -8, spine: 0, neck: 0, shoulder: 92, plane: 76, rot: 6, elbow: 68, hip: 86, knee: 90, ankle: 0 },
-      { t: 1, bodyTilt: -10, spine: -4, neck: 0, shoulder: 26, plane: 72, rot: 0, elbow: 118, hip: 86, knee: 90, ankle: 0 },
+      { t: 0, bodyTilt: -8, spine: 0, neck: 0, shoulder: 164, plane: 72, rot: 12, elbow: 12, hip: 82, knee: 90, ankle: 0 },
+      { t: 0.5, bodyTilt: -8, spine: 0, neck: 0, shoulder: 92, plane: 76, rot: 6, elbow: 68, hip: 82, knee: 90, ankle: 0 },
+      { t: 1, bodyTilt: -8, spine: 0, neck: 0, shoulder: 26, plane: 72, rot: 0, elbow: 118, hip: 82, knee: 90, ankle: 0 },
     ],
     notes: {
       zh: {
@@ -299,6 +305,7 @@ export const EXERCISES = [
   },
   {
     id: 'straight_arm_pulldown',
+    constrained: true,
     muscleId: 'lats',
     wger_id: 'wger-1727',
     synergists: ['triceps', 'abs'],
@@ -309,15 +316,16 @@ export const EXERCISES = [
     hardest_label: { zh: '視乎擺位（預設拉長）', en: 'Setup-dependent (default lengthened)' },
     muscle_length: 'lengthened',
     peakRange: [0.0, 0.52],
+    lockFeetX: 138,
     anchor: 'ground',
     prop: 'cable_high_front',
-    pulley: { x: 222, y: 22 },
+    pulley: { x: 242, y: 22 },
     forceType: 'cable',
     name: { zh: '直臂下壓', en: 'Straight-Arm Pulldown' },
     keyframes: [
-      { t: 0, bodyTilt: 16, spine: 0, neck: 0, shoulder: 132, elbow: 12, hip: 18, knee: 14, ankle: 4 },
-      { t: 0.5, bodyTilt: 16, spine: 0, neck: 0, shoulder: 66, elbow: 12, hip: 18, knee: 14, ankle: 4 },
-      { t: 1, bodyTilt: 16, spine: 0, neck: 0, shoulder: 8, elbow: 12, hip: 18, knee: 14, ankle: 4 },
+      { t: 0, bodyTilt: 16, spine: 0, neck: 0, shoulder: 132, elbow: 12, hip: 18, knee: 14, ankle: 12 },
+      { t: 0.5, bodyTilt: 16, spine: 0, neck: 0, shoulder: 66, elbow: 12, hip: 18, knee: 14, ankle: 12 },
+      { t: 1, bodyTilt: 16, spine: 0, neck: 0, shoulder: 8, elbow: 12, hip: 18, knee: 14, ankle: 12 },
     ],
     notes: {
       zh: {
@@ -342,6 +350,7 @@ export const EXERCISES = [
   // =========================================================================
   {
     id: 'bent_over_row',
+    constrained: true,
     muscleId: 'upper_back',
     wger_id: 'wger-1698',
     synergists: ['lats', 'rear_delt', 'biceps'],
@@ -352,6 +361,7 @@ export const EXERCISES = [
     hardest_label: { zh: '縮短', en: 'Shortened' },
     muscle_length: 'shortened',
     peakRange: [0.6, 1.0],
+    lockFeetX: 141,
     anchor: 'ground',
     prop: 'hinge_barbell',
     forceType: 'gravity',
@@ -360,11 +370,12 @@ export const EXERCISES = [
       zh: '解剖限制：肩胛後縮屬平移，斜方中下束難以形成「拉長位尖峰」；此動作於最拉長位已有完整負荷，肩伸展力矩則隨拉起上升。',
       en: 'Anatomical note: scapular retraction is translational, so traps cannot have a sharp lengthened torque peak; full load is present from stretch and ascends toward contraction.',
     },
+    planeView: 'front',
     name: { zh: '俯身槓鈴划船', en: 'Bent-Over Barbell Row' },
     keyframes: [
-      { t: 0, bodyTilt: 58, spine: 0, neck: 0, shoulder: 64, elbow: 8, hip: 64, knee: 24, ankle: 4, scapRetract: -0.9 },
-      { t: 0.5, bodyTilt: 58, spine: 0, neck: 0, shoulder: 26, elbow: 58, hip: 64, knee: 24, ankle: 4, scapRetract: 0.0 },
-      { t: 1, bodyTilt: 58, spine: 0, neck: 0, shoulder: -18, elbow: 108, hip: 64, knee: 24, ankle: 4, scapRetract: 0.95 },
+      { t: 0, bodyTilt: 58, spine: 0, neck: 0, shoulder: 64, elbow: 8, hip: 64, knee: 24, ankle: 18, scapRetract: -0.9 },
+      { t: 0.5, bodyTilt: 58, spine: 0, neck: 0, shoulder: 26, elbow: 58, hip: 64, knee: 24, ankle: 18, scapRetract: 0.0 },
+      { t: 1, bodyTilt: 58, spine: 0, neck: 0, shoulder: -18, elbow: 108, hip: 64, knee: 24, ankle: 18, scapRetract: 0.95 },
     ],
     notes: {
       zh: {
@@ -385,6 +396,7 @@ export const EXERCISES = [
   },
   {
     id: 'seated_row',
+    constrained: true,
     muscleId: 'upper_back',
     wger_id: 'wger-1928',
     synergists: ['lats', 'rear_delt', 'biceps'],
@@ -401,9 +413,9 @@ export const EXERCISES = [
     forceType: 'cable',
     name: { zh: '坐姿纜繩划船', en: 'Seated Cable Row' },
     keyframes: [
-      { t: 0, bodyTilt: 8, spine: 6, neck: 0, shoulder: 82, elbow: 10, hip: 82, knee: 22, ankle: 4, scapRetract: -0.85 },
-      { t: 0.5, bodyTilt: 2, spine: 0, neck: 0, shoulder: 36, elbow: 62, hip: 86, knee: 22, ankle: 4, scapRetract: 0.05 },
-      { t: 1, bodyTilt: -4, spine: -4, neck: 0, shoulder: -16, elbow: 108, hip: 90, knee: 22, ankle: 4, scapRetract: 0.95 },
+      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 82, elbow: 10, hip: 92, knee: 22, ankle: 0, scapRetract: -0.85 },
+      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 36, elbow: 62, hip: 92, knee: 22, ankle: 0, scapRetract: 0.05 },
+      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: -16, elbow: 108, hip: 92, knee: 22, ankle: 0, scapRetract: 0.95 },
     ],
     notes: {
       zh: {
@@ -504,6 +516,7 @@ export const EXERCISES = [
   },
   {
     id: 'overhead_press',
+    constrained: true,
     muscleId: 'front_delt',
     wger_id: 'wger-687',
     synergists: ['triceps', 'side_delt'],
@@ -514,29 +527,31 @@ export const EXERCISES = [
     hardest_label: { zh: '中段', en: 'Mid' },
     muscle_length: 'lengthened',
     peakRange: [0.15, 0.58],
+    lockFeetX: 180,
     anchor: 'ground',
     prop: 'standing_barbell',
     forceType: 'gravity',
     forceAngleDeg: 90,
+    planeView: 'front',
     name: { zh: '過頭肩推', en: 'Overhead Press' },
     keyframes: [
-      { t: 0, bodyTilt: -2, spine: -2, neck: 0, shoulder: 42, plane: 24, rot: 0, elbow: 122, hip: 4, knee: 6, ankle: 0 },
-      { t: 0.5, bodyTilt: -2, spine: -2, neck: 0, shoulder: 106, plane: 18, rot: 0, elbow: 68, hip: 4, knee: 6, ankle: 0 },
-      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 172, plane: 8, rot: 0, elbow: 8, hip: 4, knee: 6, ankle: 0 },
+      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 42, plane: 24, rot: 0, elbow: 122, hip: 4, knee: 6, ankle: 2 },
+      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 106, plane: 18, rot: 0, elbow: 68, hip: 4, knee: 6, ankle: 2 },
+      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 172, plane: 8, rot: 0, elbow: 8, hip: 4, knee: 6, ankle: 2 },
     ],
     notes: {
       zh: {
-        summary: '槓鈴由鎖骨推至頭頂，槓線相對肩關節的水平力臂於底至中段最大，過頭鎖定時接近零（整體位＋下降型）。',
+        summary: '槓鈴通過面前時肩部力臂較大，過頭時前後偏移接近零，固定握距仍保留側向力臂。',
         peak: '離肩至過眼段（15–58%）。',
         longest: '槓鈴置於前肩／鎖骨位置時。',
-        shortest: '雙臂完全過頭鎖定時。',
+        shortest: '槓鈴在肩上方、手肘微曲時。',
         cue: '收緊核心避免過度挺腰，槓鈴貼近臉部垂直上推。',
       },
       en: {
-        summary: 'Horizontal moment arm from bar to shoulder is largest from the collarbone through eye level and approaches zero at overhead lockout (overall + descending).',
+        summary: 'The shoulder lever is largest near face level. The front-to-back offset vanishes overhead while grip width leaves a lateral lever.',
         peak: 'Lower-to-mid press (15–58%).',
         longest: 'Bar racked at the clavicle.',
-        shortest: 'Bar locked out directly overhead.',
+        shortest: 'Bar stacked overhead with soft elbows.',
         cue: 'Brace your core, press vertically past the face, and finish stacked overhead.',
       },
     },
@@ -794,6 +809,7 @@ export const EXERCISES = [
   },
   {
     id: 'reverse_fly',
+    constrained: true,
     muscleId: 'rear_delt',
     wger_id: 'wger-82',
     synergists: ['upper_back'],
@@ -804,11 +820,13 @@ export const EXERCISES = [
     hardest_label: { zh: '縮短', en: 'Shortened' },
     muscle_length: 'shortened',
     peakRange: [0.68, 1.0],
+    lockFeetX: 146,
     anchor: 'ground',
     prop: 'hinge_db',
     forceType: 'gravity',
     forceAngleDeg: 90,
-    planeView: 'top',
+    mainView: 'rear',
+    planeView: 'side',
     planeNote: 'planeNoteHorizontal',
     name: { zh: '俯身啞鈴反向飛鳥', en: 'Bent-Over Reverse Fly' },
     keyframes: [
@@ -1036,6 +1054,7 @@ export const EXERCISES = [
   },
   {
     id: 'db_kickback',
+    constrained: true,
     muscleId: 'triceps',
     wger_id: 'wger-655',
     synergists: ['rear_delt'],
@@ -1046,30 +1065,31 @@ export const EXERCISES = [
     hardest_label: { zh: '縮短', en: 'Shortened' },
     muscle_length: 'shortened',
     peakRange: [0.65, 1.0],
+    lockFeetX: 163,
     anchor: 'ground',
     prop: 'hinge_db',
     forceType: 'gravity',
     forceAngleDeg: 90,
     name: { zh: '啞鈴三頭後踢', en: 'Dumbbell Kickback' },
     keyframes: [
-      { t: 0, bodyTilt: 62, spine: 0, neck: 0, shoulder: -46, elbow: 92, hip: 68, knee: 20, ankle: 4 },
-      { t: 0.5, bodyTilt: 62, spine: 0, neck: 0, shoulder: -48, elbow: 48, hip: 68, knee: 20, ankle: 4 },
-      { t: 1, bodyTilt: 62, spine: 0, neck: 0, shoulder: -50, elbow: 6, hip: 68, knee: 20, ankle: 4 },
+      { t: 0, bodyTilt: 62, spine: 0, neck: 0, shoulder: -28, elbow: 90, hip: 68, knee: 20, ankle: 14 },
+      { t: 0.5, bodyTilt: 62, spine: 0, neck: 0, shoulder: -28, elbow: 48, hip: 68, knee: 20, ankle: 14 },
+      { t: 1, bodyTilt: 62, spine: 0, neck: 0, shoulder: -28, elbow: 6, hip: 68, knee: 20, ankle: 14 },
     ],
     notes: {
       zh: {
-        summary: '俯身並將上臂貼身向後（肩伸展縮短長頭），起始前臂垂直力臂為零，伸直鎖定至水平時重力力臂達最大（縮短位＋上升型）。',
-        peak: '完全伸直水平鎖定段（65–100%）。',
+        summary: '俯身並將上臂貼身向後（肩伸展縮短長頭），起始前臂垂直力臂為零，伸至接近水平時重力力臂達最大（縮短位＋上升型）。',
+        peak: '接近水平段（65–100%）。',
         longest: '手肘屈曲 90°、前臂垂直向下時。',
-        shortest: '手肘完全伸直、手臂與地面平行時。',
-        cue: '上臂全程貼緊身側保持高於背部，選用較輕重量控制頂端停頓。',
+        shortest: '手肘保留約 6° 微彎、前臂接近水平時。',
+        cue: '上臂全程貼緊身側保持水平，選用較輕重量控制頂端停頓。',
       },
       en: {
-        summary: 'With the torso hinged and upper arm extended behind the body, the forearm starts vertical (zero torque) and reaches maximum gravity moment arm at horizontal lockout — shortened + ascending.',
-        peak: 'Full extension lockout (65–100%).',
+        summary: 'With the torso hinged and upper arm extended behind the body, the forearm starts vertical (zero torque) and reaches maximum gravity moment arm near horizontal — shortened + ascending.',
+        peak: 'Near extension (65–100%).',
         longest: 'Elbow bent 90° with forearm vertical.',
-        shortest: 'Elbow locked out horizontal.',
-        cue: 'Keep the upper arm pinned high beside your torso and pause at full lockout.',
+        shortest: 'Elbow softly bent at 6°.',
+        cue: 'Keep the upper arm horizontal and pause just short of lockout.',
       },
     },
   },
@@ -1079,6 +1099,7 @@ export const EXERCISES = [
   // =========================================================================
   {
     id: 'reverse_nordic',
+    constrained: true,
     muscleId: 'quads',
     wger_id: 'wger-909',
     synergists: ['abs'],
@@ -1097,9 +1118,9 @@ export const EXERCISES = [
     startAt: 1,
     name: { zh: '反向北歐腿屈伸', en: 'Reverse Nordic Curl' },
     keyframes: [
-      { t: 0, bodyTilt: -38, spine: 0, neck: 0, shoulder: 82, elbow: 16, hip: 0, knee: 128, ankle: -35 },
-      { t: 0.5, bodyTilt: -20, spine: 0, neck: 0, shoulder: 56, elbow: 16, hip: 0, knee: 110, ankle: -35 },
-      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 22, elbow: 16, hip: 0, knee: 90, ankle: -35 },
+      { t: 0, bodyTilt: -38, spine: 0, neck: 0, shoulder: 82, elbow: 16, hip: 0, knee: 128, ankle: -90 },
+      { t: 0.5, bodyTilt: -20, spine: 0, neck: 0, shoulder: 56, elbow: 16, hip: 0, knee: 110, ankle: -90 },
+      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 22, elbow: 16, hip: 0, knee: 90, ankle: -90 },
     ],
     notes: {
       zh: {
@@ -1199,6 +1220,7 @@ export const EXERCISES = [
   // =========================================================================
   {
     id: 'bulgarian_split_squat',
+    priority1: true,
     muscleId: 'glutes',
     wger_id: 'wger-1706',
     synergists: ['quads', 'hamstrings'],
@@ -1210,17 +1232,12 @@ export const EXERCISES = [
     muscle_length: 'lengthened',
     peakRange: [0.0, 0.42],
     anchor: 'ground',
-    lockFeetX: 230,
     prop: 'bss_bench_db',
     forceType: 'gravity',
     forceAngleDeg: 90,
     startAt: 1,
     name: { zh: '保加利亞分腿蹲（臀向）', en: 'Bulgarian Split Squat (Glute)' },
-    keyframes: [
-      { t: 0, bodyTilt: 35, spine: 0, neck: 0, shoulder: 22, elbow: 8, hip: 108, knee: 92, ankle: 19, rearLeg: { hip: 17, knee: 118, ankle: 46 } },
-      { t: 0.5, bodyTilt: 30, spine: 0, neck: 0, shoulder: 22, elbow: 8, hip: 68, knee: 58, ankle: 20, rearLeg: { hip: 7, knee: 77, ankle: 10 } },
-      { t: 1, bodyTilt: 24, spine: 0, neck: 0, shoulder: 22, elbow: 8, hip: 28, knee: 22, ankle: 20, rearLeg: { hip: -38, knee: 0, ankle: -28 } },
-    ],
+    keyframes: [0, 0.5, 1].map(t => ({ t, ...priorityPose('bulgarian_split_squat', t) })),
     notes: {
       zh: {
         summary: '軀幹前傾約 25–35° 令前腿髖關節大幅屈曲且髖部後移，底部重力力臂最大，臀大肌於拉長位承受峰值力矩（拉長位＋下降型）。',
@@ -1280,37 +1297,34 @@ export const EXERCISES = [
   },
   {
     id: 'hip_thrust',
+    priority1: true,
     muscleId: 'glutes',
     wger_id: 'wger-294',
     synergists: ['hamstrings', 'quads'],
-    position: 'lengthened',
-    tension_position: 'lengthened',
-    resistance_profile: 'descending',
-    hardest_at: 'lengthened',
-    hardest_label: { zh: '拉長（上升初段）', en: 'Lengthened (early rise)' },
-    muscle_length: 'lengthened',
-    peakRange: [0.0, 0.35],
+    position: 'shortened',
+    tension_position: 'shortened',
+    resistance_profile: 'ascending',
+    hardest_at: 'shortened',
+    hardest_label: { zh: '縮短', en: 'Shortened' },
+    muscle_length: 'shortened',
+    peakRange: [0.55, 1.0],
     anchor: 'hip_thrust',
     prop: 'hip_thrust_bench',
     forceType: 'gravity',
     forceAngleDeg: 90,
     name: { zh: '槓鈴臀推', en: 'Barbell Hip Thrust' },
-    keyframes: [
-      { t: 0, bodyTilt: -37, spine: 0, neck: 0, shoulder: 0, elbow: 20, hip: 70, knee: 84, ankle: 4 },
-      { t: 0.5, bodyTilt: -59, spine: 0, neck: 0, shoulder: 0, elbow: 20, hip: 32, knee: 90, ankle: 4 },
-      { t: 1, bodyTilt: -73, spine: 0, neck: 0, shoulder: 0, elbow: 20, hip: 2, knee: 80, ankle: 4 },
-    ],
+    keyframes: [0, 0.5, 1].map(t => ({ t, ...priorityPose('hip_thrust', t) })),
     notes: {
       zh: {
-        summary: '髖力矩喺上升初段（臀肌仍拉長）達峰，推到頂部完全伸髖時跌約三分之二，唔係頂部平台（拉長位＋下降型，示意曲線）。',
-        peak: '上升初段（0–35%），頂部力矩明顯下降。',
+        summary: '橙色表示髖部槓鈴負荷，藍色表示肩部與足底支撐力。曲線用足底反力對髖部的力矩估算。',
+        peak: '頂部伸髖鎖定段（55–100%），阻力不會消失。',
         longest: '臀部下放接近地面時。',
         shortest: '髖部推至與肩膝成水平一直線時。',
         cue: '下巴微收、頂端骨盆微後傾夾緊臀部，避免過度反弓下背。',
       },
       en: {
-        summary: 'Hip torque peaks early in the rise while glutes are still lengthened, then falls by about two-thirds at full hip extension — lengthened + descending (illustrative curve).',
-        peak: 'Early rise (0–35%); torque drops markedly at the top.',
+        summary: 'Orange shows the bar load. Blue shows shoulder and foot support. The curve uses the moment of the foot reaction about the hip.',
+        peak: 'Top lockout plateau (55–100%) where resistance stays high.',
         longest: 'Hips lowered toward the floor.',
         shortest: 'Torso and thighs parallel to the floor.',
         cue: 'Tuck your chin, posterior-tilt the pelvis at the top, and avoid lumbar hyperextension.',
@@ -1359,6 +1373,7 @@ export const EXERCISES = [
   },
   {
     id: 'nordic_curl',
+    priority1: true,
     muscleId: 'hamstrings',
     wger_id: 'wger-910',
     synergists: ['glutes', 'calves'],
@@ -1366,8 +1381,8 @@ export const EXERCISES = [
     tension_position: 'lengthened',
     resistance_profile: 'descending',
     hardest_at: 'lengthened',
-    hardest_label: { zh: '拉長位（肌肉中段長度）', en: 'Lengthened position (mid muscle length)' },
-    muscle_length: 'mid',
+    hardest_label: { zh: '拉長', en: 'Lengthened' },
+    muscle_length: 'lengthened',
     peakRange: [0.0, 0.45],
     anchor: 'kneeling',
     prop: 'ankle_hold',
@@ -1376,11 +1391,7 @@ export const EXERCISES = [
     forceAngleDeg: 90,
     startAt: 1,
     name: { zh: '北歐腿彎舉', en: 'Nordic Curl' },
-    keyframes: [
-      { t: 0, bodyTilt: 76, spine: 0, neck: 0, shoulder: 10, plane: 65, rot: -40, elbow: 130, hip: 0, knee: 14, ankle: -85 },
-      { t: 0.5, bodyTilt: 42, spine: 0, neck: 0, shoulder: 10, plane: 65, rot: -40, elbow: 130, hip: 0, knee: 48, ankle: -85 },
-      { t: 1, bodyTilt: 4, spine: 0, neck: 0, shoulder: 10, plane: 65, rot: -40, elbow: 130, hip: 0, knee: 86, ankle: -85 },
-    ],
+    keyframes: [0, 0.5, 1].map(t => ({ t, ...priorityPose('nordic_curl', t) })),
     notes: {
       zh: {
         summary: '固定腳踝並保持伸髖，身體愈前傾接近水平，重心重力力臂愈大，膕繩肌於離心伸展拉長段承受極高負荷（拉長位＋下降型）。',
@@ -1481,6 +1492,7 @@ export const EXERCISES = [
   },
   {
     id: 'seated_calf_raise',
+    constrained: true,
     muscleId: 'calves',
     wger_id: 'wger-590',
     synergists: [],
@@ -1496,14 +1508,14 @@ export const EXERCISES = [
     forceType: 'gravity',
     forceAngleDeg: 90,
     torqueNote: {
-      zh: '解剖限制：即使坐姿屈膝令腓腸肌鬆弛、專攻比目魚肌，足掌槓桿仍於最低位最長，力矩峰值仍在底段而非中／頂段。',
-      en: 'Anatomical note: bending the knee shifts emphasis to the soleus, but the foot lever still peaks at the bottom rather than mid/top.',
+      zh: '橙色箭頭表示膝墊負載。藍色箭頭表示前掌反力，曲線以此反力相對踝關節的力臂計算。',
+      en: 'Orange shows the pad load. Blue shows the forefoot reaction used to calculate the ankle moment arm.',
     },
     name: { zh: '坐姿提踵', en: 'Seated Calf Raise' },
     keyframes: [
-      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: 18 },
-      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: -12 },
-      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 90, knee: 90, ankle: -44 },
+      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 12, elbow: 86, hip: 90, knee: 90, ankle: 18 },
+      { t: 0.5, bodyTilt: 0, spine: 0, neck: 0, shoulder: 12, elbow: 86, hip: 90, knee: 90, ankle: -12 },
+      { t: 1, bodyTilt: 0, spine: 0, neck: 0, shoulder: 12, elbow: 86, hip: 90, knee: 90, ankle: -44 },
     ],
     notes: {
       zh: {
@@ -1524,6 +1536,7 @@ export const EXERCISES = [
   },
   {
     id: 'leg_press_calf_raise',
+    constrained: true,
     muscleId: 'calves',
     wger_id: 'wger-146',
     synergists: [],
@@ -1540,25 +1553,25 @@ export const EXERCISES = [
     forceType: 'gravity',
     forceAngleDeg: 135,
     torqueNote: {
-      zh: '依足掌幾何，腳跟下沉踝背屈拉長位力臂最大（拉長位＋下降型），與 wger-146 判定一致。',
-      en: 'By forefoot lever geometry, torque peaks in the bottom dorsiflexed stretch (lengthened + descending), matching wger-146.',
+      zh: '踏板沿滑軌移動，前掌反力沿滑軌朝向身體。足掌接近垂直於反力時踝力臂最大。',
+      en: 'The sled reaction at the forefoot points down the rail. The ankle lever peaks when the foot is perpendicular to the rail.',
     },
     name: { zh: '腿推機提踵', en: 'Leg Press Calf Raise' },
     keyframes: [
-      { t: 0, bodyTilt: -24, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 86, knee: 14, ankle: 22 },
-      { t: 0.5, bodyTilt: -24, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 86, knee: 14, ankle: -10 },
-      { t: 1, bodyTilt: -24, spine: 0, neck: 0, shoulder: 20, elbow: 30, hip: 86, knee: 14, ankle: -42 },
+      { t: 0, bodyTilt: -34, spine: 0, neck: 0, shoulder: -65, elbow: 75, hip: 107, knee: 8, ankle: 22 },
+      { t: 0.5, bodyTilt: -34, spine: 0, neck: 0, shoulder: -65, elbow: 75, hip: 107, knee: 8, ankle: -10 },
+      { t: 1, bodyTilt: -34, spine: 0, neck: 0, shoulder: -65, elbow: 75, hip: 107, knee: 8, ankle: -42 },
     ],
     notes: {
       zh: {
-        summary: '腿推機提供穩定背靠，適合專注全行程與頂端縮短位擠壓控制；但依足掌幾何，最大力矩仍落於底部拉伸段。',
+        summary: '腿推機提供穩定背靠，適合專注全行程與頂端縮短位擠壓控制；但依足掌幾何，最大力矩落於行程前段。',
         peak: '底部段（0–45%），頂端靠主動等長擠壓維持刺激。',
         longest: '前掌頂住踏板下緣、腳踝充分背屈時。',
         shortest: '腳尖完全推開踏板時。',
         cue: '膝蓋微屈鎖定（勿超伸），頂端主動擠壓停頓一秒。',
       },
       en: {
-        summary: 'The leg press stabilizes the torso for focused full-ROM and top-squeeze control, though forefoot lever geometry still makes the bottom hardest.',
+        summary: 'The leg press stabilizes the torso for focused full-ROM and top-squeeze control, with the ankle lever peaking in the first half.',
         peak: 'Bottom stretch (0–45%); use deliberate squeeze at the top.',
         longest: 'Ankles fully dorsiflexed against the sled.',
         shortest: 'Full plantarflexion pushing the sled away.',
@@ -1572,6 +1585,7 @@ export const EXERCISES = [
   // =========================================================================
   {
     id: 'ab_wheel_rollout',
+    priority1: true,
     muscleId: 'abs',
     wger_id: 'wger-1573',
     synergists: ['lats'],
@@ -1582,18 +1596,14 @@ export const EXERCISES = [
     hardest_label: { zh: '拉長', en: 'Lengthened' },
     muscle_length: 'lengthened',
     peakRange: [0.0, 0.42],
-    anchor: 'kneeling_ab',
+    anchor: 'kneeling',
     prop: 'ab_wheel',
     forceType: 'gravity',
     forceOrigin: 'com',
     forceAngleDeg: 90,
     startAt: 1,
     name: { zh: '健腹輪滾出', en: 'Ab Wheel Rollout' },
-    keyframes: [
-      { t: 0, bodyTilt: 70, spine: -6, neck: 0, shoulder: 123, elbow: 2, hip: 8, knee: 28, ankle: -85 },
-      { t: 0.5, bodyTilt: 45, spine: 4, neck: 0, shoulder: 88, elbow: 0, hip: 18, knee: 63, ankle: -85 },
-      { t: 1, bodyTilt: 20, spine: 20, neck: 0, shoulder: 59, elbow: 0, hip: 30, knee: 100, ankle: -85 },
-    ],
+    keyframes: [0, 0.5, 1].map(t => ({ t, ...priorityPose('ab_wheel_rollout', t) })),
     notes: {
       zh: {
         summary: '完全滾出時身體接近水平，重心重力力臂達最大，腹直肌於拉長位對抗伸展（抗伸展），屬拉長位＋下降型。',
@@ -1613,6 +1623,7 @@ export const EXERCISES = [
   },
   {
     id: 'hanging_leg_raise',
+    priority1: true,
     muscleId: 'abs',
     wger_id: 'wger-283',
     synergists: ['quads'],
@@ -1620,19 +1631,15 @@ export const EXERCISES = [
     tension_position: 'overall',
     resistance_profile: 'ascending',
     hardest_at: 'mid',
-    hardest_label: { zh: '中段（雙腿水平）', en: 'Mid (legs horizontal)' },
-    muscle_length: 'mid',
+    hardest_label: { zh: '中段', en: 'Mid' },
+    muscle_length: 'shortened',
     peakRange: [0.38, 0.82],
     anchor: 'hanging',
     prop: 'pullup_bar',
     forceType: 'gravity',
     forceAngleDeg: 90,
     name: { zh: '懸垂舉腿', en: 'Hanging Leg Raise' },
-    keyframes: [
-      { t: 0, bodyTilt: 0, spine: 0, neck: 0, shoulder: 176, elbow: 6, hip: 4, knee: 14, ankle: 0 },
-      { t: 0.5, bodyTilt: 0, spine: 8, neck: 0, shoulder: 176, elbow: 6, hip: 88, knee: 16, ankle: 0 },
-      { t: 1, bodyTilt: 0, spine: 24, neck: 0, shoulder: 176, elbow: 6, hip: 112, knee: 22, ankle: 0 },
-    ],
+    keyframes: [0, 0.5, 1].map(t => ({ t, ...priorityPose('hanging_leg_raise', t) })),
     notes: {
       zh: {
         summary: '雙腿垂直垂下時力臂近零，舉至水平時重力力臂最大；腹直肌須配合骨盆後傾捲起，而非只靠髂腰肌屈髖（整體位＋上升型）。',
@@ -1652,6 +1659,7 @@ export const EXERCISES = [
   },
   {
     id: 'cable_crunch',
+    constrained: true,
     muscleId: 'abs',
     wger_id: 'wger-173',
     synergists: [],
@@ -1665,15 +1673,16 @@ export const EXERCISES = [
     anchor: 'kneeling',
     prop: 'cable_crunch_rig',
     forceType: 'cable',
+    planeView: 'front',
     name: { zh: '跪姿纜繩捲腹', en: 'Cable Crunch' },
     keyframes: [
-      { t: 0, bodyTilt: 8, spine: -8, neck: 0, shoulder: 132, elbow: 112, hip: 16, knee: 92, ankle: 0 },
-      { t: 0.5, bodyTilt: 24, spine: 18, neck: 0, shoulder: 122, elbow: 112, hip: 28, knee: 92, ankle: 0 },
-      { t: 1, bodyTilt: 38, spine: 46, neck: 0, shoulder: 114, elbow: 112, hip: 36, knee: 92, ankle: 0 },
+      { t: 0, bodyTilt: 12, spine: -6, neck: 0, shoulder: 132, elbow: 112, hip: 12, knee: 90, ankle: -90 },
+      { t: 0.5, bodyTilt: 12, spine: 22, neck: 6, shoulder: 122, elbow: 112, hip: 12, knee: 90, ankle: -90 },
+      { t: 1, bodyTilt: 12, spine: 50, neck: 10, shoulder: 114, elbow: 112, hip: 12, knee: 90, ankle: -90 },
     ],
     notes: {
       zh: {
-        summary: '高滑輪設於頭頂正上方（垂直纜繩），脊柱愈向下捲曲，手到腰軸水平距離愈大，力矩於腹肌縮短位達峰值（縮短位＋上升型）。',
+        summary: '高滑輪固定於上方，脊柱愈向下捲曲，手到腰軸水平距離愈大，力矩於腹肌縮短位達峰值（縮短位＋上升型）。',
         peak: '脊柱充分捲曲縮短段（52–100%）。',
         longest: '跪姿直身、胸口略挺開時。',
         shortest: '脊柱捲成 C 字、肋骨拉向骨盆時。',
@@ -1693,6 +1702,7 @@ export const EXERCISES = [
   // =========================================================================
   {
     id: 'conventional_deadlift',
+    priority1: true,
     muscleId: 'glutes',
     wger_id: 'ookm-conventional-deadlift',
     synergists: ['hamstrings', 'quads', 'upper_back'],
@@ -1704,29 +1714,24 @@ export const EXERCISES = [
     muscle_length: 'lengthened',
     peakRange: [0.0, 0.35],
     anchor: 'ground',
-    lockFeetX: 180,
-    prop: 'deadlift_barbell',
+    prop: 'rdl_barbell',
     forceType: 'gravity',
     forceAngleDeg: 90,
     startAt: 0,
     name: { zh: '傳統硬拉', en: 'Conventional Deadlift' },
-    keyframes: [
-      { t: 0, bodyTilt: 52, spine: 0, neck: 0, shoulder: 30, elbow: 4, hip: 104, knee: 92, ankle: 40 },
-      { t: 0.5, bodyTilt: 30, spine: 0, neck: 0, shoulder: 18, elbow: 4, hip: 58, knee: 42, ankle: 16 },
-      { t: 1, bodyTilt: 2, spine: 0, neck: 0, shoulder: 4, elbow: 4, hip: 4, knee: 6, ankle: 2 },
-    ],
+    keyframes: [0, 0.5, 1].map(t => ({ t, ...priorityPose('conventional_deadlift', t) })),
     notes: {
       zh: {
-        summary: '槓鈴離地一刻槓到髖水平距離最大，臀肌處於拉長位最受力；膕繩因屈膝俾咗鬆弛，長度中至拉長，唔同RDL咁長。過膝後力臂收窄，鎖定近乎零。',
+        summary: '槓鈴離地一刻槓到髖水平距離最大，臀肌處於拉長位最受力；膕繩因屈膝俾咗鬆弛，長度中至拉長，唔同RDL咁長。過膝後力臂收窄，站直後仍有少量力臂。',
         peak: '底部離地段（0–35%）。',
-        longest: '槓喺地面、髖屈約90°時。',
+        longest: '槓喺地面、髖屈約112°時。',
         shortest: '完全站直鎖定時。',
         cue: '槓貼小腿、胸挺、腳推地，髖膝同步伸展，唔好先抬臀。',
       },
       en: {
-        summary: 'Hip moment arm is largest as the bar leaves the floor with glutes lengthened; bent knees give hamstrings slack (mid-to-long, shorter than RDL). Torque tapers past the knees to near zero at lockout.',
+        summary: 'Hip moment arm is largest as the bar leaves the floor with glutes lengthened; bent knees give hamstrings slack (mid-to-long, shorter than RDL). Torque tapers past the knees toward lockout.',
         peak: 'Off-the-floor zone (0–35%).',
-        longest: 'Bar on the floor, hips flexed ~90°.',
+        longest: 'Bar on the floor, hips flexed ~112°.',
         shortest: 'Standing lockout.',
         cue: 'Bar against shins, chest tall, push the floor away with hips and knees extending together.',
       },
@@ -1734,6 +1739,7 @@ export const EXERCISES = [
   },
   {
     id: 'leg_press',
+    priority1: true,
     muscleId: 'quads',
     wger_id: 'ookm-leg-press',
     synergists: ['glutes', 'hamstrings'],
@@ -1741,31 +1747,28 @@ export const EXERCISES = [
     tension_position: 'lengthened',
     resistance_profile: 'descending',
     hardest_at: 'lengthened',
-    hardest_label: { zh: '拉長（股內外側／臀；股直肌中段）', en: 'Lengthened (vasti/glutes; rectus mid)' },
+    hardest_label: { zh: '拉長（底部深屈膝）', en: 'Lengthened (deep knee bend)' },
     muscle_length: 'lengthened',
     peakRange: [0.0, 0.35],
     anchor: 'leg_press',
     feetFree: true,
+    displayJoints: ['ankle'],
     prop: 'leg_press_sled',
     forceType: 'gravity',
     forceAngleDeg: 135,
     startAt: 0,
     name: { zh: '腿推機', en: 'Leg Press' },
-    keyframes: [
-      { t: 0, bodyTilt: -45, spine: 0, neck: 0, shoulder: 10, elbow: 25, hip: 75, knee: 110, ankle: 100 },
-      { t: 0.5, bodyTilt: -45, spine: 0, neck: 0, shoulder: 10, elbow: 25, hip: 88, knee: 83, ankle: 60 },
-      { t: 1, bodyTilt: -45, spine: 0, neck: 0, shoulder: 10, elbow: 25, hip: 62, knee: 4, ankle: 7 },
-    ],
+    keyframes: [0, 0.5, 1].map(t => ({ t, ...priorityPose('leg_press', t) })),
     notes: {
       zh: {
-        summary: '底部深屈膝時膝力臂最大，股內外側肌同臀肌拉長最受力；股直肌因屈髖抵銷拉伸，長度中段。腳放高啲負荷由膝轉去髖。',
+        summary: '底部深屈膝時膝力臂最大，股內外側肌同臀肌拉長最受力；股直肌因屈髖抵銷拉伸，長度中段。箭頭表示沿滑軌指向身體的踏板反力。',
         peak: '底部深屈膝段（0–35%）。',
         longest: '膝屈最深、踏板最近身體時。',
         shortest: '膝接近伸直（唔鎖死）時。',
         cue: '腰背貼實椅背，膝跟腳尖方向，推至微曲唔好鎖死。',
       },
       en: {
-        summary: 'Knee moment arm peaks at deepest knee bend with vasti and glutes lengthened; rectus femoris stays mid-length because hip flexion cancels its stretch. Higher feet shift load from knee to hip.',
+        summary: 'Knee moment arm peaks at deepest knee bend with vasti and glutes lengthened; rectus femoris stays mid-length because hip flexion cancels its stretch. The arrow indicates the sled reaction along the rail.',
         peak: 'Deepest knee-bend zone (0–35%).',
         longest: 'Deepest knee flexion, sled closest.',
         shortest: 'Knees nearly extended (not locked).',
@@ -1821,6 +1824,12 @@ export function getExercisesByMuscle(muscleId) {
 }
 
 export function sampleExercisePose(exercise, progress) {
+  if (exercise.priority1) return priorityPose(exercise.id, Math.max(0, Math.min(1, progress)));
+  const t = Math.max(0, Math.min(1, progress));
+  return constrainPose(exercise, interpolatePose(exercise, t), t);
+}
+
+function interpolatePose(exercise, progress) {
   const kfs = exercise.keyframes;
   const t = Math.max(0, Math.min(1, progress));
   if (t <= kfs[0].t) return clonePose(kfs[0]);

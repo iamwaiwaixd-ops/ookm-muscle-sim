@@ -1,12 +1,13 @@
-import { createTranslator } from './i18n.js?v=29';
-import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=29';
-import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=29';
+import { createTranslator } from './i18n.js?v=30';
+import { MUSCLES, MUSCLE_MAP, evaluateAllMuscles, normToPercent, classifyPosition } from './muscles.js?v=30';
+import { EXERCISES, EXERCISE_MAP, LEGACY_ID_MAP, getExercisesByMuscle, sampleExercisePose } from './exercises.js?v=30';
 
 const TRAINING_LOG_BASE_URL = 'https://iamwaiwaixd-ops.github.io/ookm-training-log/';
-import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=29';
-import { renderMiniView } from './miniview.js?v=29';
+import { renderSkeletonScene, STATE_COLORS } from './skeleton.js?v=30';
+import { renderMiniView } from './miniview.js?v=30';
 import {
   computeResistanceCurve,
+  computeRawMomentArm,
   sampleCurveTorque,
   renderResistanceCurveChart,
   isAdjustableCableExercise,
@@ -16,7 +17,7 @@ import {
   stancePctToPulleyX3D,
   pulleyHeightToSvgY,
   classifyLiveCurveProfile,
-} from './resistanceCurve.js?v=29';
+} from './resistanceCurve.js?v=30';
 
 const STORAGE_LANG_KEY = 'ookm_muscle_sim_lang';
 const safeStorage = {
@@ -492,6 +493,11 @@ function setSliderGroup(prefix, pose) {
     const valEl = $(`${prefix}-${cfg.key}-val`);
     if (!input || !valEl) continue;
     const v = Math.round(pose[cfg.key] || 0);
+    if (prefix === 'ex') {
+      const extended = !!(pose.scene || pose.rig);
+      input.min = extended ? ({ ankle:-90, shoulder:-70, rot:-180, plane:-180 }[cfg.key] ?? cfg.min) : cfg.min;
+      input.max = extended && ['plane','rot'].includes(cfg.key) ? 180 : cfg.max;
+    }
     // Skip redundant writes so an actively dragged thumb is never fought
     if (input.value !== String(v)) input.value = String(v);
     valEl.textContent = `${v}°`;
@@ -585,6 +591,7 @@ function renderFrame(isContinuousAnim = false) {
     isPeakTension = state.progress >= pStart && state.progress <= pEnd;
   }
 
+  dom.svgStage.parentElement.classList.toggle('split-projection', !!(exercise?.constrained && exercise.planeView));
   // Render SVG scene
   const isStanceEx = !!(state.mode === 'exercise' && exercise && isStanceAdjustableExercise(exercise));
   const customPulleyH = (state.mode === 'exercise' && exercise && isAdjustableCableExercise(exercise))
@@ -621,7 +628,8 @@ function renderFrame(isContinuousAnim = false) {
   if (focusId && muscleEval[focusId]) {
     const m = MUSCLE_MAP[focusId];
     const ev = muscleEval[focusId];
-    dom.hudMuscleName.textContent = m.name[state.lang];
+    dom.hudMuscleName.textContent = pose.soleus && focusId === 'calves'
+      ? (state.lang === 'zh' ? '小腿 · 比目魚肌' : 'Calves · Soleus') : m.name[state.lang];
     dom.hudStatePill.className = `hud-state-pill state-${ev.state}`;
     dom.hudStatePill.textContent = `${getStateIcon(ev.state)} ${getStateLabel(ev.state, true)}`;
     dom.hudLengthVal.textContent = `${ev.pct}% · ${t('absZonePrefix')}${t(getPositionShortKey(ev.zone))}`;
@@ -664,7 +672,11 @@ function renderFrame(isContinuousAnim = false) {
   if (state.mode === 'exercise' && state.showForceVector && exercise) {
     dom.forceLegendBadge.hidden = false;
     dom.forceLegendBadge.className = `force-badge force-${exercise.forceType}`;
-    dom.forceLegendBadge.textContent = exercise.forceType === 'cable' ? `↗ ${t('forceCable')}` : `↓ ${t('forceGravity')}`;
+    if (exercise.id === 'leg_press') dom.forceLegendBadge.textContent = state.lang === 'zh' ? '↙ 踏板反力' : '↙ Sled reaction';
+    else if (exercise.id === 'hip_thrust') dom.forceLegendBadge.textContent = state.lang === 'zh' ? '↓ 槓鈴 · ↑ 支撐力' : '↓ Bar · ↑ Supports';
+    else if (exercise.id === 'seated_calf_raise') dom.forceLegendBadge.textContent = state.lang === 'zh' ? '↓ 膝墊負載 · ↑ 前掌反力' : '↓ Pad load · ↑ Foot reaction';
+    else if (exercise.id === 'leg_press_calf_raise') dom.forceLegendBadge.textContent = state.lang === 'zh' ? '↙ 踏板反力' : '↙ Sled reaction';
+    else dom.forceLegendBadge.textContent = exercise.forceType === 'cable' ? `↗ ${t('forceCable')}` : `↓ ${t('forceGravity')}`;
   } else {
     dom.forceLegendBadge.hidden = true;
   }
@@ -696,8 +708,11 @@ function renderFrame(isContinuousAnim = false) {
     }
   }
   if (state.mode === 'exercise' && exercise && dom.resistanceCurveSvg) {
-    const curve = computeResistanceCurve(exercise, 40, customPulleyH);
-    const curTorque = Math.round(sampleCurveTorque(curve, state.progress));
+    const curve = computeResistanceCurve(exercise, (exercise.priority1 || exercise.constrained) ? 100 : 40, customPulleyH);
+    const modified = (exercise.priority1 || exercise.constrained) && !!state.customPoseOverride;
+    const curTorque = Math.round((exercise.priority1 || exercise.constrained)
+      ? 100 * computeRawMomentArm(exercise, pose, customPulleyH) / curve.maxRaw
+      : sampleCurveTorque(curve, state.progress));
     if (dom.rcLiveVal) {
       dom.rcLiveVal.textContent = `${t('curveTorqueNow')} ${curTorque}% · ${t('curvePeakPrefix')}${curve.peakPct}%`;
     }
@@ -711,10 +726,10 @@ function renderFrame(isContinuousAnim = false) {
         dom.pulleyLiveProfile.hidden = true;
       }
     }
-    const chartKey = `${exercise.id}|${customPulleyH}|${state.lang}|${Math.round(state.progress * 50)}`;
+    const chartKey = `${exercise.id}|${customPulleyH}|${state.lang}|${modified ? 'custom' : Math.round(state.progress * 100)}`;
     if (chartKey !== renderFrame._chartKey) {
       renderFrame._chartKey = chartKey;
-      renderResistanceCurveChart(dom.resistanceCurveSvg, exercise, state.progress, {
+      renderResistanceCurveChart(dom.resistanceCurveSvg, exercise, modified ? null : state.progress, {
         peakPrefix: t('curvePeakPrefix'),
         xStart: t('curveXStart'),
         xMid: '50%',
@@ -728,22 +743,23 @@ function renderFrame(isContinuousAnim = false) {
 
   // Top / front mini diagram for horizontal- and frontal-plane movements
   const autoView = state.mode === 'exercise' ? (exercise && exercise.planeView) || null : 'front';
-  const view = autoView ? state.miniViewOverride || autoView : null;
+  const override = state.miniViewOverride === 'side' && exercise?.mainView !== 'rear' ? null : state.miniViewOverride;
+  const view = autoView ? override || autoView : null;
   if (view) {
     const focus = state.mode === 'exercise' ? state.selectedMuscleId : state.spotlightMuscleId;
     const st = focus && muscleEval[focus] ? muscleEval[focus].state : 'isometric';
     const pulleyDistCm = (isStanceEx && typeof customPulleyH === 'number') ? stancePctToPulleyX3D(customPulleyH) : 95;
     const { angle } = renderMiniView(dom.miniView, {
-      pose,
+      pose, exercise, muscleEval, customPulleyY, showAllMuscles: state.showAllMuscles,
       view,
       armColor: STATE_COLORS[st].fill,
       crossedCables: !!(exercise && exercise.crossedCables),
       pulleyDistCm,
       singleArmOverheadFront: !!(exercise && exercise.id === 'single_arm_cable_pulldown'),
-      worldAligned: !!(exercise && exercise.anchor === 'bench_incline'),
+      worldAligned: !!(exercise && (exercise.anchor === 'bench_incline' || exercise.constrained && view === 'front')),
     });
-    dom.miniViewToggle.textContent = `${t(view === 'top' ? 'miniTop' : 'miniFront')} ${t('miniSwitch')}`;
-    dom.miniViewVal.textContent = `${t(view === 'top' ? 'miniHoriz' : 'miniAbd')} ${angle}°`;
+    dom.miniViewToggle.textContent = `${t(view === 'side' ? 'miniSide' : view === 'top' ? 'miniTop' : 'miniFront')} ${t('miniSwitch')}`;
+    dom.miniViewVal.textContent = `${t(view === 'side' ? 'jointElbow' : view === 'top' ? 'miniHoriz' : 'miniAbd')} ${angle}°`;
     dom.miniViewWrap.hidden = false;
   } else {
     dom.miniViewWrap.hidden = true;
@@ -1016,7 +1032,8 @@ function bindEvents() {
   dom.miniViewToggle?.addEventListener('click', () => {
     const ex = state.mode === 'exercise' ? getCurrentExercise() : null;
     const current = state.miniViewOverride || (ex && ex.planeView) || 'front';
-    state.miniViewOverride = current === 'top' ? 'front' : 'top';
+    state.miniViewOverride = current === 'top' ? 'front'
+      : current === 'front' && ex?.mainView === 'rear' ? 'side' : 'top';
     renderFrame(false);
   });
   dom.btnResetFree?.addEventListener('click', () => {

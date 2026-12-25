@@ -4,7 +4,9 @@
  *   'front' = frontal-plane view from the front: abduction / adduction
  * Both arms are drawn (mirrored), using the same 3D arm model as the side view.
  */
-import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js?v=29';
+import { hand3, HALF_SHOULDERS, CM } from './constraints.js?v=30';
+import { renderSkeletonScene, solveExerciseFrame } from './skeleton.js?v=30';
+import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js?v=30';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -23,15 +25,23 @@ function el(tag, attrs = {}) {
   return n;
 }
 
-export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedCables = false, pulleyDistCm = 95, singleArmOverheadFront = false, worldAligned = false }) {
+export function renderMiniView(svg, { pose, view, exercise, muscleEval, customPulleyY, showAllMuscles, armColor = '#FF6A1A', crossedCables = false, pulleyDistCm = 95, singleArmOverheadFront = false, worldAligned = false }) {
   svg.innerHTML = '';
-  const F = armFrame(pose);
+  svg.setAttribute('viewBox', view === 'side' ? '0 0 360 360' : '0 0 130 130');
+  if (view === 'side') {
+    renderSkeletonScene(svg, { pose, exercise, muscleEval, mode:'exercise',
+      sideInset:true, showAllMuscles, targetMuscleId:exercise.muscleId });
+    return { angle: Math.round(pose.elbow) };
+  }
+  const frame = exercise?.constrained ? solveExerciseFrame(exercise,pose,customPulleyY) : null;
+  const F = frame?.joints.arm3d || armFrame(pose);
+  const grip = frame ? hand3(F) : F.wrist;
   const tiltDeg = worldAligned ? ((pose.bodyTilt || 0) + (pose.spine || 0)) : 0;
   const elbowP = tiltDeg ? trunkToWorld(F.elbow, tiltDeg) : F.elbow;
-  const wristP = tiltDeg ? trunkToWorld(F.wrist, tiltDeg) : F.wrist;
+  const wristP = tiltDeg ? trunkToWorld(grip, tiltDeg) : grip;
   const W = 130;
   const cx = W / 2;
-  const shoulderHalf = 17;
+  const shoulderHalf = frame ? HALF_SHOULDERS*K : 17;
 
   // Background
   svg.appendChild(el('rect', { x: 0, y: 0, width: W, height: W, rx: 10, fill: 'rgba(9,16,31,0.88)', stroke: 'rgba(148,163,184,0.35)' }));
@@ -63,6 +73,33 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedC
     }
     svg.appendChild(el('circle', { cx, cy: cy - headDy, r: 8, fill: '#0F172A', stroke: '#CBD5E1', 'stroke-width': 1.2 }));
     svg.appendChild(el('rect', { x: cx - shoulderHalf, y: cy - 4, width: shoulderHalf * 2, height: trunkH, rx: 7, fill: '#1E293B', stroke: '#94A3B8', 'stroke-width': 1.2 }));
+  }
+
+  if (frame) {
+    const { equipment, joints } = frame;
+    const dy = mapR(wristP).y;
+    const line = (x1,y1,x2,y2,stroke,width) => svg.appendChild(el('line', {
+      x1,y1,x2,y2,stroke,'stroke-width':width,'stroke-linecap':'round'
+    }));
+    if (equipment.bar) {
+      const half = equipment.bar.halfWidth*K/CM + 9;
+      line(cx-half,cy+dy,cx+half,cy+dy,'#94A3B8',3);
+      if (!equipment.pulley) {
+        for (const x of [cx-half,cx+half]) line(x,cy+dy-5,x,cy+dy+5,'#64748B',5);
+      }
+    }
+    if (equipment.pulley) {
+      const dx = equipment.pulley.x - joints.shoulder.x;
+      const up = joints.shoulder.y - equipment.pulley.y;
+      const a = (pose.bodyTilt + pose.spine) * DEG;
+      const local = worldAligned ? { x:dx,y:up } :
+        { x:dx*Math.cos(a)-up*Math.sin(a), y:dx*Math.sin(a)+up*Math.cos(a) };
+      const py = cy - (view === 'top' ? local.x : local.y)*K/CM;
+      const y = Math.max(6,Math.min(124,py));
+      if (equipment.bar) line(cx,y,cx,cy+dy,'#38BDF8',1.6);
+      else for (const side of [-1,1]) line(cx,y,cx+side*(shoulderHalf+mapR(wristP).x),cy+dy,'#38BDF8',1.6);
+      svg.appendChild(el('circle',{cx,cy:y,r:3.5,fill:'#64748B',stroke:'#CBD5E1'}));
+    }
   }
 
   // Draw arms (single-arm exercises highlight working near-side arm; bilateral draws both mirrored)
@@ -138,5 +175,6 @@ export function renderMiniView(svg, { pose, view, armColor = '#FF6A1A', crossedC
   if (view === 'top') {
     return { angle: Math.round(horizontalAngleDeg(F)) };
   }
-  return { angle: Math.round(frontalAbductionDeg(F)) };
+  const projected = frame && worldAligned ? { d: trunkToWorld(F.d,tiltDeg) } : F;
+  return { angle: Math.round(frontalAbductionDeg(projected)) };
 }
