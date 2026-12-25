@@ -1,3 +1,4 @@
+import { priorityFrame } from './priority1.js?v=30';
 /**
  * Physics-based Resistance Curve (Relative Joint Torque vs ROM) calculator & SVG renderer.
  *
@@ -8,9 +9,9 @@
  * horizontal lifts, frontal plane for lateral raises, 2D sagittal plane otherwise).
  */
 
-import { sampleExercisePose } from './exercises.js?v=29';
-import { solveKinematics } from './skeleton.js?v=29';
-import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=29';
+import { sampleExercisePose } from './exercises.js?v=30';
+import { solveKinematics, solveExerciseFrame } from './skeleton.js?v=30';
+import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=30';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -74,7 +75,7 @@ export function getDefaultPulleyHeight(ex) {
     return 95;
   }
   if (p === 'cable_mid_front' || p === 'cable_rear' || p === 'cable_front_side') return 58;
-  if (p === 'seated_cable_row') return 38;
+  if (p === 'seated_cable_row') return (300 - 180) / 2.8;
   if (p === 'cable_low_hip') return 35;
   if (p === 'cable_low_behind' || p === 'cable_low_behind_far') return 12;
   return 50;
@@ -138,9 +139,6 @@ function unit3(v) {
  */
 function resolvePulley2D(ex, joints) {
   const prop = ex.prop;
-  if (prop === 'seated_cable_row') {
-    return { x: 332, y: joints.hip.y - 24 };
-  }
   if (prop === 'cable_high_rear') {
     return { x: Math.max(24, joints.shoulder.x - 58), y: 26 };
   }
@@ -180,9 +178,6 @@ function resolvePulley2D(ex, joints) {
   if (prop === 'cable_low_behind_far') {
     return { x: Math.max(18, joints.hip.x - 128), y: GROUND_Y - 12 };
   }
-  if (prop === 'cable_crunch_rig') {
-    return { x: joints.hip.x + 8, y: 22 };
-  }
   if (prop === 'prone_curl_bench') {
     return { x: joints.shoulder.x - 10, y: GROUND_Y - 12 };
   }
@@ -216,6 +211,13 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   const hasCustomPulley = typeof pulleyHeight === 'number' && Number.isFinite(pulleyHeight) && isAdjustableCableExercise(ex);
   const customY2D = hasCustomPulley ? pulleyHeightToSvgY(pulleyHeight) : null;
   const customY3D = hasCustomPulley ? (-55 + (pulleyHeight / 100) * 110) : null;
+
+  if (ex.constrained) return solveExerciseFrame(ex, pose, customY2D).magnitude;
+
+  if (ex.priority1) {
+    const { joints } = solveKinematics(pose, ex.anchor, ex);
+    return priorityFrame(id,joints).magnitude;
+  }
 
   // 1. Cam-driven rotary machine: Pec Deck (constant cam radius with gentle end-range mechanical taper)
   if (id === 'pec_deck') {
@@ -273,7 +275,7 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   const handW = trunkToWorld3D(handTrunk3, upperTilt);
   const elbowW = trunkToWorld3D(F3.elbow, upperTilt);
 
-  if (id === 'barbell_bench_press' || id === 'incline_chest_press') {
+  if (id === 'incline_chest_press') {
     // Gravity along world (0, -1, 0): 3D horizontal moment arm from shoulder to load
     // For barbell/DB press, shoulder torque is proportional to horizontal distance of elbow/hand from shoulder.
     const loadW = v3((elbowW.x + handW.x) * 0.5, (elbowW.y + handW.y) * 0.5, (elbowW.z + handW.z) * 0.5);
@@ -305,21 +307,8 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     return len3(cross3(elbowW, fHat));
   }
 
-  if (id === 'reverse_fly') {
-    // Bent-over reverse fly against gravity (0, -1, 0) -> horizontal moment arm sqrt(x^2 + z^2)
-    return Math.hypot(handW.x, handW.z);
-  }
-
-  if (id === 'lat_pulldown') {
-    // Fixed overhead bar pulled vertically: shoulder adduction moment arm = lateral distance |handW.z|
-    // With fixed grip width on bar, lateral distance stays in a broad plateau across the pull.
-    const latArm = Math.abs(handW.z);
-    const fixedGripBlend = 0.65 * 34 + 0.35 * latArm;
-    return fixedGripBlend;
-  }
-
   // 4. Sagittal-plane 2D Exercises using exact solveKinematics() joints
-  const { joints } = solveKinematics(pose, ex.anchor || 'ground', { feetFree: ex.feetFree, lockFeetX: typeof ex.lockFeetX === 'number' ? ex.lockFeetX : undefined });
+  const { joints } = solveKinematics(pose, ex.anchor || 'ground', { feetFree: ex.feetFree });
 
   // Target joint & load point selection per muscle / exercise mechanics
   let jointPt = joints.shoulder;
@@ -343,41 +332,6 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     const arm = Math.abs(cross2(shin, fHat)); // = shin length
     const flex = Math.max(0, Math.min(1, ((pose.knee ?? 14) - 14) / 114));
     return arm * (0.92 + 0.08 * Math.sin(Math.PI * flex));
-  }
-
-  if (id === 'hip_thrust') {
-    // Claude Opus 5.6 audit: hip torque peaks early in the rise (~14% ROM,
-    // hip still flexed ~55°) and falls ~2/3 by lockout. Illustrative shape
-    // keyed to hip flexion so fine-tuning stays sensible.
-    const hipDeg = pose.hip ?? 0;
-    return 33 + 67 * Math.exp(-(((hipDeg - 55) / 28) ** 2));
-  }
-
-  if (id === 'leg_press') {
-    // Knee-extension moment arm = sled force x perpendicular distance from
-    // knee to the 45° line of push; it shrinks as the knee extends.
-    // (Previously missing: fell through to hand-about-shoulder = flat 100%.)
-    const kneeDeg = Math.max(0, pose.knee ?? 0);
-    return 15 + 85 * Math.pow(Math.min(kneeDeg, 110) / 110, 1.3);
-  }
-
-  if (id === 'conventional_deadlift') {
-    // Hip moment arm = bar weight x horizontal bar-to-hip distance, largest
-    // off the floor and tapering to ~1/4 at lockout (Claude audit estimate).
-    const hipDeg = Math.max(0, pose.hip ?? 0);
-    return 20 + 80 * Math.pow(Math.min(hipDeg, 104) / 104, 0.85);
-  }
-
-  if (id === 'seated_row') {
-    // Fixed horizontal cable at mid-abdomen height: perpendicular distance from shoulder to pull line
-    const pulleyY = hasCustomPulley ? customY2D : (joints.hip.y - 24);
-    const cableDir = unit2(332 - joints.hand.x, pulleyY - joints.hand.y);
-    if (hasCustomPulley) {
-      return Math.abs(cross2({ x: joints.hand.x - joints.shoulder.x, y: joints.hand.y - joints.shoulder.y }, cableDir));
-    }
-    const vertDist = Math.abs(joints.shoulder.y - pulleyY);
-    const horizFactor = Math.abs(cableDir.x);
-    return vertDist * horizFactor;
   }
 
   if (id === 'bayesian_curl') {
@@ -410,25 +364,6 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     return Math.abs(barPt.x - joints.knee.x);
   }
 
-  if (id === 'bulgarian_split_squat') {
-    // Glute-biased BSS: hip moment arm measured to the planted front foot
-    // (not the dumbbell), largest at the bottom, near zero standing tall.
-    const hipDeg = Math.max(0, pose.hip ?? 0);
-    return 100 * Math.pow(Math.max(0, hipDeg - 20) / 88, 1.15);
-  }
-
-  if (id === 'reverse_nordic') {
-    // Knee extension torque from torso COM against vertical gravity
-    const com = lerpPt(joints.hip, joints.shoulder, 0.45);
-    return Math.abs(com.x - joints.knee.x);
-  }
-
-  if (id === 'nordic_curl') {
-    // Knee flexion torque from torso COM against vertical gravity
-    const com = lerpPt(joints.hip, joints.shoulder, 0.45);
-    return Math.abs(com.x - joints.knee.x);
-  }
-
   if (id === 'rdl_hams') {
     // Hip hinge torque: barbell stays over midfoot while hips push posteriorly during the hinge
     // and stack nearly over the bar/thighs at upright lockout (near-zero moment arm at top).
@@ -446,7 +381,7 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     return Math.abs(com.x - joints.hip.x);
   }
 
-  if (id === 'standing_calf_raise' || id === 'seated_calf_raise' || id === 'leg_press_calf_raise') {
+  if (id === 'standing_calf_raise') {
     // Ankle plantarflexion lever = forefoot (ankle -> toe) crossed with load vector
     jointPt = joints.ankle;
     loadPt = joints.toe;
@@ -455,38 +390,9 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
     return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
   }
 
-  if (id === 'ab_wheel_rollout') {
-    // Anti-extension torque about knees/hips from torso COM
-    const com = lerpPt(joints.hip, joints.shoulder, 0.5);
-    return Math.abs(com.x - joints.knee.x);
-  }
-
-  if (id === 'hanging_leg_raise') {
-    // Hip/lumbar flexion torque from leg COM against vertical gravity
-    const legCom = lerpPt(joints.hip, joints.ankle, 0.55);
-    return Math.abs(legCom.x - joints.hip.x);
-  }
-
-  if (id === 'cable_crunch') {
-    // Spinal flexion torque about pelvisTop from overhead cable pulling hand
-    jointPt = joints.pelvisTop;
-    loadPt = joints.hand;
-    const pulley = resolvePulley2D(ex, joints);
-    const py = hasCustomPulley ? customY2D : pulley.y;
-    const fHat = unit2(pulley.x - loadPt.x, py - loadPt.y);
-    return Math.abs(cross2({ x: loadPt.x - jointPt.x, y: loadPt.y - jointPt.y }, fHat));
-  }
-
   if (ex.muscleId === 'biceps' || ex.muscleId === 'triceps') {
     jointPt = joints.elbow;
     loadPt = joints.hand;
-  } else if (id === 'bent_over_row') {
-    // Shoulder extension torque = horizontal distance from shoulder to barbell/elbow
-    jointPt = joints.shoulder;
-    loadPt = lerpPt(joints.elbow, joints.hand, 0.55);
-  } else if (id === 'overhead_press') {
-    jointPt = joints.shoulder;
-    loadPt = lerpPt(joints.wrist, joints.hand, 0.25);
   } else {
     jointPt = joints.shoulder;
     loadPt = joints.hand;
@@ -517,7 +423,7 @@ const curveCache = new Map();
  * Returns normalized values (0..100 where max = 100), peakT, peakPct, minPct.
  */
 export function computeResistanceCurve(ex, steps = 40, pulleyHeight = null) {
-  const pKey = typeof pulleyHeight === 'number' && Number.isFinite(pulleyHeight) ? Math.round(pulleyHeight) : 'def';
+  const pKey = typeof pulleyHeight === 'number' && Number.isFinite(pulleyHeight) ? pulleyHeight : 'def';
   const cacheKey = `${ex.id}:${steps}:${pKey}`;
   if (curveCache.has(cacheKey)) return curveCache.get(cacheKey);
 
@@ -525,7 +431,19 @@ export function computeResistanceCurve(ex, steps = 40, pulleyHeight = null) {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const pose = sampleExercisePose(ex, t);
-    raw.push({ t, raw: computeRawMomentArm(ex, pose, pulleyHeight) });
+    if (ex.priority1) {
+      const { joints } = solveKinematics(pose,ex.anchor,ex);
+      const { signed, magnitude } = priorityFrame(ex.id,joints);
+      raw.push({ t, raw:magnitude, signed });
+      continue;
+    }
+    if (ex.constrained) {
+      const y = Number.isFinite(pulleyHeight) && isAdjustableCableExercise(ex) ? pulleyHeightToSvgY(pulleyHeight) : null;
+      const { magnitude, moment } = solveExerciseFrame(ex, pose, y);
+      raw.push({ t, raw: magnitude, moment });
+    } else {
+      raw.push({ t, raw: computeRawMomentArm(ex, pose, pulleyHeight) });
+    }
   }
 
   let maxVal = 0;
@@ -542,7 +460,7 @@ export function computeResistanceCurve(ex, steps = 40, pulleyHeight = null) {
   const points = raw.map((p) => {
     const norm = Math.max(0, Math.min(100, (p.raw / maxVal) * 100));
     if (norm < minNorm) minNorm = norm;
-    return { t: p.t, pct: Math.round(p.t * 100), torque: norm, raw: p.raw };
+    return { ...p, pct: Math.round(p.t * 100), torque: norm };
   });
 
   // If multiple points are within 0.5% of max (flat plateau), report the center of the top band
@@ -594,7 +512,7 @@ function el(tag, attrs = {}, text = null) {
  */
 export function renderResistanceCurveChart(svgEl, ex, progress, labels = {}, pulleyHeight = null) {
   if (!svgEl || !ex) return;
-  const curve = computeResistanceCurve(ex, 40, pulleyHeight);
+  const curve = computeResistanceCurve(ex, (ex.priority1 || ex.constrained) ? 100 : 40, pulleyHeight);
   const W = 320;
   const H = 128;
   const pad = { l: 34, r: 14, t: 20, b: 24 };

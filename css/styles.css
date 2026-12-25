@@ -1557,4 +1557,18 @@ button { user-select: none; -webkit-user-select: none; }
 .exercise-card, .muscle-pill, .muscle-stat-card, summary, label.chip-toggle { cursor: pointer; }
 button, a, label, input, summary, .exercise-card { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .app-header { backdrop-filter: none; -webkit-backdrop-filter: none; }
-.mini-view svg, .rc-
+/* Reserve a separate column so the inset never covers a moving limb. */
+.svg-wrap.split-projection {
+  display: grid;
+  grid-template-columns: minmax(88px, 27%) minmax(0, 1fr);
+  padding: 0 4px;
+}
+.split-projection #svgStage { grid-area: 1 / 2; min-width: 0; min-height: 0; }
+.split-projection .mini-view {
+  grid-area: 1 / 1;
+  position: static;
+  width: 100%;
+  max-width: 140px;
+  justify-self: center;
+}
+.split-projection .mini-view svg { width: 100%; height: auto; aspect-ratio: 1; }

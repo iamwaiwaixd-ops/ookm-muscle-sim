@@ -13,7 +13,7 @@
  * Lower-body and trunk muscles use sagittal moment-arm style formulas.
  */
 
-import { armFrame, v3, add3, scale3, dist3 } from './kinematics3d.js?v=29';
+import { armFrame, v3, add3, scale3, dist3 } from './kinematics3d.js?v=30';
 
 export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const RAD = Math.PI / 180;
@@ -218,6 +218,7 @@ export const MUSCLES = [
     joints: ['ankle', 'knee'],
     computeNorm: (a) => {
       const ankleComp = clamp((a.ankle + 45) / 75, 0, 1);
+      if (a.soleus) return ankleComp; // Soleus does not cross the knee.
       const kneeComp = 1 - clamp(a.knee / 115, 0, 1);
       return clamp(ankleComp * 0.72 + kneeComp * 0.28, 0, 1);
     },
