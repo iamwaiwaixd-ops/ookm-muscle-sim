@@ -8,9 +8,9 @@
  * horizontal lifts, frontal plane for lateral raises, 2D sagittal plane otherwise).
  */
 
-import { sampleExercisePose } from './exercises.js?v=27';
-import { solveKinematics } from './skeleton.js?v=27';
-import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=27';
+import { sampleExercisePose } from './exercises.js?v=29';
+import { solveKinematics } from './skeleton.js?v=29';
+import { armFrame, ARM_CM, v3, sub3, cross3, len3 } from './kinematics3d.js?v=29';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -319,7 +319,7 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   }
 
   // 4. Sagittal-plane 2D Exercises using exact solveKinematics() joints
-  const { joints } = solveKinematics(pose, ex.anchor || 'ground', { feetFree: ex.feetFree });
+  const { joints } = solveKinematics(pose, ex.anchor || 'ground', { feetFree: ex.feetFree, lockFeetX: typeof ex.lockFeetX === 'number' ? ex.lockFeetX : undefined });
 
   // Target joint & load point selection per muscle / exercise mechanics
   let jointPt = joints.shoulder;
@@ -346,8 +346,26 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   }
 
   if (id === 'hip_thrust') {
-    // Barbell over hip crease pivoted at upper back on bench: hip-extension torque scales with |hip.x - shoulder.x|
-    return Math.abs(joints.hip.x - joints.shoulder.x);
+    // Claude Opus 5.6 audit: hip torque peaks early in the rise (~14% ROM,
+    // hip still flexed ~55°) and falls ~2/3 by lockout. Illustrative shape
+    // keyed to hip flexion so fine-tuning stays sensible.
+    const hipDeg = pose.hip ?? 0;
+    return 33 + 67 * Math.exp(-(((hipDeg - 55) / 28) ** 2));
+  }
+
+  if (id === 'leg_press') {
+    // Knee-extension moment arm = sled force x perpendicular distance from
+    // knee to the 45° line of push; it shrinks as the knee extends.
+    // (Previously missing: fell through to hand-about-shoulder = flat 100%.)
+    const kneeDeg = Math.max(0, pose.knee ?? 0);
+    return 15 + 85 * Math.pow(Math.min(kneeDeg, 110) / 110, 1.3);
+  }
+
+  if (id === 'conventional_deadlift') {
+    // Hip moment arm = bar weight x horizontal bar-to-hip distance, largest
+    // off the floor and tapering to ~1/4 at lockout (Claude audit estimate).
+    const hipDeg = Math.max(0, pose.hip ?? 0);
+    return 20 + 80 * Math.pow(Math.min(hipDeg, 104) / 104, 0.85);
   }
 
   if (id === 'seated_row') {
@@ -393,8 +411,10 @@ export function computeRawMomentArm(ex, pose, pulleyHeight = null) {
   }
 
   if (id === 'bulgarian_split_squat') {
-    // Glute-biased BSS: hip extension moment arm = horizontal distance from hip to front foot / load line
-    return Math.abs(joints.hand.x - joints.hip.x);
+    // Glute-biased BSS: hip moment arm measured to the planted front foot
+    // (not the dumbbell), largest at the bottom, near zero standing tall.
+    const hipDeg = Math.max(0, pose.hip ?? 0);
+    return 100 * Math.pow(Math.max(0, hipDeg - 20) / 88, 1.15);
   }
 
   if (id === 'reverse_nordic') {

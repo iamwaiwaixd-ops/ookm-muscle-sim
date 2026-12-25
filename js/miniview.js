@@ -4,7 +4,7 @@
  *   'front' = frontal-plane view from the front: abduction / adduction
  * Both arms are drawn (mirrored), using the same 3D arm model as the side view.
  */
-import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js?v=27';
+import { armFrame, horizontalAngleDeg, frontalAbductionDeg } from './kinematics3d.js?v=29';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';

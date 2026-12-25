@@ -12,25 +12,12 @@
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./assets/icon-192.png" />
   <title>OOKM Muscle Sim — 肌肉長度教學模擬器</title>
-  <script>
-    (function(){
-      try {
-        var t = localStorage.getItem('ookm_muscle_sim_theme');
-        document.documentElement.dataset.theme = (t === 'original' || t === 'bold-v3') ? t : 'bold-v3';
-      } catch (e) {
-        document.documentElement.dataset.theme = 'bold-v3';
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="./css/styles.css?v=28" />
-  <link rel="stylesheet" href="./css/theme-bold-v3.css?v=28" />
+  <link rel="stylesheet" href="./css/styles.css?v=29" />
 </head>
 <body>
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <img class="ookm-bold-logo-lockup" src="./assets/theme-bold/ookm-logo-lockup.svg" alt="OOKM" width="156" height="30" />
-        <img class="ookm-bold-logo-mark" src="./assets/theme-bold/ookm-logo-mark.svg" alt="OOKM" width="30" height="30" />
         <div class="brand-mark" aria-hidden="true">
           <span class="dot-o"></span><span class="dot-b"></span>
         </div>
@@ -43,7 +30,6 @@
       <div class="header-actions">
         <span id="offlineBadge" class="badge-offline" hidden>離線可用</span>
         <button type="button" id="installBtn" class="btn-install" hidden>安裝 App</button>
-        <button type="button" id="settingsBtn" class="btn-ghost" aria-label="Settings">設定</button>
         <button type="button" id="infoBtn" class="btn-ghost" aria-label="About">教學說明</button>
         <button type="button" id="langToggle" class="btn-lang" aria-label="Switch language">EN</button>
       </div>
@@ -54,43 +40,6 @@
       <button type="button" id="tabFree" class="mode-tab" role="tab">自由模式</button>
     </nav>
   </header>
-
-  <!-- Bold v3 Athletic Hero Band (hidden in Original theme; mirrors live exercise & metrics verbatim) -->
-  <section class="bold-v3-hero" id="boldV3Hero" aria-label="Live exercise summary">
-    <div class="bold-hero-grid">
-      <div>
-        <div class="bold-eyebrow" id="v3HeroEyebrow">2D 肌肉長度與動作教學</div>
-        <h2 class="bold-hero-title">
-          <span class="bold-hero-hollow" id="v3HeroMuscleEn">CHEST</span><span id="v3HeroMuscleZh">胸肌</span><span class="bold-orange-dot" aria-hidden="true"></span><br />
-          <span id="v3HeroExName">槓鈴平胸臥推</span><span class="bold-orange-dot" aria-hidden="true"></span>
-        </h2>
-        <p class="bold-hero-summary" id="v3HeroSummary"></p>
-        <div class="bold-hero-actions">
-          <button type="button" id="v3HeroPlayBtn" class="btn-v3-hero-play">❚❚ 暫停</button>
-          <a id="v3HeroLogLink" class="btn-v3-hero-log" href="https://iamwaiwaixd-ops.github.io/ookm-training-log/" target="_blank" rel="noopener">訓練記錄 ↗</a>
-        </div>
-      </div>
-      <div>
-        <div class="bold-metrics">
-          <div class="bold-metric-item">
-            <span class="bold-metric-num"><span id="v3HeroLenPct">100</span><span class="unit">%</span></span>
-            <span class="bold-metric-lbl" id="v3HeroLenZone">絕對區間：中段區</span>
-          </div>
-          <div class="bold-metric-item">
-            <span class="bold-metric-num"><span id="v3HeroTorquePct">100</span><span class="unit">%</span></span>
-            <span class="bold-metric-lbl" id="v3HeroTorqueSub">扭矩</span>
-          </div>
-          <div class="bold-metric-item">
-            <span class="bold-metric-num"><span id="v3HeroRepPct">35</span><span class="unit">%</span></span>
-            <span class="bold-metric-lbl" id="v3HeroRepLbl">動作行程</span>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="bold-slash-divider">
-      <span class="bold-slash-tag" id="v3HeroTags">中胸 · 拉長位 · 下降型</span>
-    </div>
-  </section>
 
   <main class="app-main">
     <!-- Left / Top Column: Interactive 2D Side-View Stage -->
@@ -326,42 +275,21 @@
     </div>
   </div>
 
-  <!-- Theme Settings Modal -->
-  <div class="modal-backdrop" id="settingsModal" hidden>
-    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-      <h2 id="settingsModalTitle">設定</h2>
-      <p id="themeSectionLabel" class="modal-note">外觀主題（即時切換並自動儲存）</p>
-      <div class="theme-choice-grid" role="radiogroup" aria-label="Theme">
-        <button type="button" id="themeBtnBoldV3" class="btn-theme-choice" data-theme-choice="bold-v3">
-          <span class="tc-name">Bold v3</span>
-          <span class="tc-desc" id="themeDescBoldV3">深黑健身背景・橙色重點・切角毛玻璃</span>
-        </button>
-        <button type="button" id="themeBtnOriginal" class="btn-theme-choice" data-theme-choice="original">
-          <span class="tc-name" id="themeNameOriginal">原版</span>
-          <span class="tc-desc" id="themeDescOriginal">保留原有深藍配色與版面</span>
-        </button>
-      </div>
-      <div class="modal-actions">
-        <button type="button" id="settingsModalClose" class="btn-primary">關閉</button>
-      </div>
-    </div>
-  </div>
+  <script type="module" src="./js/app.js?v=29"></script>
 
-  <script type="module" src="./js/app.js?v=28"></script>
-
-  <div id="ookmDiag" style="position:fixed;right:8px;bottom:8px;z-index:9999;pointer-events:none;background:rgba(2,6,23,.82);color:#7dd3fc;font:11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,.45)">v28</div>
+  <div id="ookmDiag" style="position:fixed;right:8px;bottom:8px;z-index:9999;pointer-events:none;background:rgba(2,6,23,.82);color:#7dd3fc;font:11px system-ui,sans-serif;padding:3px 8px;border-radius:999px;border:1px solid rgba(56,189,248,.45)">v29</div>
   <script>
   (function(){
     var badge=document.getElementById('ookmDiag');
     function show(msg){ if(badge) badge.textContent=msg; }
-    window.addEventListener('error',function(e){ show('v28 error: '+String(e.message||e.type).slice(0,90)); },true);
-    window.addEventListener('unhandledrejection',function(e){ show('v28 error: '+String(e.reason&&e.reason.message||e.reason).slice(0,90)); });
+    window.addEventListener('error',function(e){ show('v29 error: '+String(e.message||e.type).slice(0,90)); },true);
+    window.addEventListener('unhandledrejection',function(e){ show('v29 error: '+String(e.reason&&e.reason.message||e.reason).slice(0,90)); });
     document.addEventListener('click',function(e){
       var t=e.target; var name=(t&&(t.id||t.className&&String(t.className).split(' ')[0]||t.tagName))||'?';
-      show('v28 tap:'+name);
+      show('v29 tap:'+name);
     },true);
     setTimeout(function(){
-      if(!window.__ookmBooted) show('v28 未載入完成，請重新整理');
+      if(!window.__ookmBooted) show('v29 未載入完成，請重新整理');
     },5000);
   })();
   </script>

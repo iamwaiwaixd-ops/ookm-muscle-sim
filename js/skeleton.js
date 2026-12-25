@@ -1,5 +1,5 @@
-import { MUSCLES, MUSCLE_MAP } from './muscles.js?v=27';
-import { armFrame, ARM_CM } from './kinematics3d.js?v=27';
+import { MUSCLES, MUSCLE_MAP } from './muscles.js?v=29';
+import { armFrame, ARM_CM } from './kinematics3d.js?v=29';
 
 const DEG = Math.PI / 180;
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -170,9 +170,20 @@ export function solveKinematics(pose, anchor = 'ground', opts = {}) {
   const lowestFootY = Math.max(ankle.y + 4, toe.y + 3, heel.y + 3);
   // Bench / seat / hip-thrust poses keep the feet planted on the floor (no floating feet)
   const feetOnGround =
-    ['seated', 'bench_supine', 'bench_incline', 'hip_thrust'].includes(anchor) && !opts.feetFree;
+    ['seated', 'bench_supine', 'bench_incline'].includes(anchor) && !opts.feetFree;
+  // Fixed-contact anchors (v29 priority-1 redraws): the named joint stays at a
+  // fixed screen point every frame so benches/feet/knees cannot slide.
+  const FIXED_JOINT_ANCHORS = {
+    leg_press: { joint: 'hip', x: 115, y: 245 },
+    hip_thrust: { joint: 'ankle', x: 250, y: 308 },
+  };
+  const fixedJoint = FIXED_JOINT_ANCHORS[anchor] || null;
 
-  if (anchor === 'ground') {
+  if (fixedJoint) {
+    const pt = { hip, ankle }[fixedJoint.joint];
+    tx = fixedJoint.x - pt.x;
+    ty = fixedJoint.y - pt.y;
+  } else if (anchor === 'ground') {
     ty = GROUND_Y - lowestFootY;
     if (typeof opts.lockFeetX === 'number') {
       tx = opts.lockFeetX - ankle.x;
@@ -210,16 +221,14 @@ export function solveKinematics(pose, anchor = 'ground', opts = {}) {
   } else if (anchor === 'bench_prone') {
     tx = 195 - hip.x;
     ty = 205 - hip.y;
-  } else if (anchor === 'hip_thrust') {
-    // Anchor upper back/shoulder onto bench edge at (122, 212)
-    tx = 122 - shoulder.x;
-    ty = 212 - shoulder.y;
-  } else if (anchor === 'kneeling') {
-    ty = GROUND_Y - (knee.y + 4);
-    tx = 175 - hip.x;
+  } else if (anchor === 'kneeling' || anchor === 'kneeling_ab') {
+    // Knees planted: fixed knee point, body rotates about it (Nordic/ab wheel)
+    tx = (anchor === 'kneeling_ab' ? 110 : 140) - knee.x;
+    ty = 308 - knee.y;
   } else if (anchor === 'hanging') {
+    // Hands fixed on a high bar so feet clear the floor at the bottom
     tx = 176 - wrist.x;
-    ty = 52 - wrist.y;
+    ty = 18 - wrist.y;
   }
 
   // Gentle auto-fit safety clamp so nothing ever escapes the 360x360 frame (skipped when feet X is explicitly locked)
@@ -229,12 +238,12 @@ export function solveKinematics(pose, anchor = 'ground', opts = {}) {
   const sMinY = Math.min(...shiftedPts.map((p) => p.y));
   const sMaxY = Math.max(...shiftedPts.map((p) => p.y));
 
-  if (typeof opts.lockFeetX !== 'number') {
+  if (typeof opts.lockFeetX !== 'number' && !fixedJoint && anchor !== 'kneeling' && anchor !== 'kneeling_ab' && anchor !== 'hanging') {
     if (sMinX < 28) tx += 28 - sMinX;
     else if (sMaxX > 332) tx -= sMaxX - 332;
   }
 
-  const groundLocked = anchor === 'ground' || anchor === 'ground_step' || feetOnGround || anchor === 'kneeling';
+  const groundLocked = anchor === 'ground' || anchor === 'ground_step' || feetOnGround || anchor === 'kneeling' || anchor === 'kneeling_ab' || anchor === 'hanging' || !!fixedJoint;
   if (!groundLocked) {
     if (sMinY < 26) ty += 26 - sMinY;
     else if (sMaxY > 334) ty -= sMaxY - 334;
@@ -424,8 +433,9 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
     layer.appendChild(el('circle', { cx: joints.ankle.x, cy: joints.ankle.y - 6, r: 7, fill: '#FF6A1A', 'fill-opacity': 0.85, stroke: '#FED7AA', 'stroke-width': 1.5 }));
   } else if (prop === 'hip_thrust_bench') {
-    const bx = joints.shoulder.x - 44;
-    const by = joints.shoulder.y + 6;
+    // Bench is bolted down: absolute position under the fixed shoulder pivot
+    const bx = 78;
+    const by = 218;
     layer.appendChild(el('rect', { x: bx, y: by, width: 72, height: 14, rx: 5, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
     layer.appendChild(el('line', { x1: bx + 14, y1: by + 14, x2: bx + 14, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
     layer.appendChild(el('line', { x1: bx + 58, y1: by + 14, x2: bx + 58, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
@@ -487,6 +497,26 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
       layer.appendChild(el('rect', { x: sx - 4, y: sy - 54, width: 10, height: 56, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
       layer.appendChild(el('line', { x1: joints.toe.x + 8, y1: joints.toe.y - 26, x2: joints.toe.x + 2, y2: joints.toe.y + 18, stroke: metal, 'stroke-width': 6, 'stroke-linecap': 'round' }));
     }
+  } else if (prop === 'leg_press_sled') {
+    // 45° sled: fixed reclined seat/back pad, rails at 45°, footplate stays
+    // flat against the sole and travels with the foot along the rails.
+    const seatX = 115;
+    const seatY = 245;
+    // Rails (45°) behind the plate
+    layer.appendChild(el('line', { x1: 168, y1: 312, x2: 318, y2: 162, stroke: benchStroke, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: 186, y1: 312, x2: 336, y2: 162, stroke: benchStroke, 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0.6 }));
+    // Reclined back pad (parallel to torso, fixed) + seat
+    layer.appendChild(el('line', { x1: seatX - 8, y1: seatY + 6, x2: 48, y2: 178, stroke: benchStroke, 'stroke-width': 13, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('rect', { x: seatX - 26, y: seatY + 8, width: 58, height: 11, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
+    layer.appendChild(el('line', { x1: seatX - 8, y1: seatY + 19, x2: seatX - 8, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
+    layer.appendChild(el('line', { x1: seatX + 20, y1: seatY + 19, x2: seatX + 20, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
+    // Footplate along the sole line (toe->heel extended), carriage behind it
+    const soleDir = normalize(sub(joints.heel, joints.toe));
+    const plateTop = add(joints.toe, soleDir, -26);
+    const plateBot = add(joints.heel, soleDir, 26);
+    const carriage = add(joints.ankle, { x: 0.707, y: 0.707 }, 16);
+    layer.appendChild(el('line', { x1: carriage.x, y1: carriage.y, x2: joints.ankle.x, y2: joints.ankle.y, stroke: metal, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: plateTop.x, y1: plateTop.y, x2: plateBot.x, y2: plateBot.y, stroke: metal, 'stroke-width': 7, 'stroke-linecap': 'round' }));
   } else if (prop === 'cable_high_rear') {
     // High-to-low cable fly pulley: high above & behind shoulder so cable pulls diagonally down-inward
     const px = Math.max(24, joints.shoulder.x - 58);
@@ -563,10 +593,13 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
     layer.appendChild(el('line', { x1: px, y1: py, x2: joints.hand.x, y2: joints.hand.y, stroke: cableColor, 'stroke-width': 2, 'stroke-dasharray': '4 3', opacity: 0.75 }));
     layer.appendChild(el('circle', { cx: px, cy: py, r: 6, fill: benchColor, stroke: metal, 'stroke-width': 2 }));
   } else if (prop === 'ab_wheel') {
-    layer.appendChild(el('circle', { cx: joints.hand.x, cy: Math.min(gY - 10, joints.hand.y + 4), r: 10, fill: 'rgba(148,163,184,0.2)', stroke: metal, 'stroke-width': 2.5 }));
-    layer.appendChild(el('circle', { cx: joints.hand.x, cy: Math.min(gY - 10, joints.hand.y + 4), r: 3.5, fill: '#FF6A1A' }));
+    // Wheel rolls on the floor: centre fixed one radius above ground
+    layer.appendChild(el('circle', { cx: joints.hand.x, cy: gY - 16, r: 16, fill: 'rgba(148,163,184,0.2)', stroke: metal, 'stroke-width': 2.5 }));
+    layer.appendChild(el('circle', { cx: joints.hand.x, cy: gY - 16, r: 4, fill: '#FF6A1A' }));
   } else if (prop === 'ankle_hold') {
-    layer.appendChild(el('rect', { x: joints.ankle.x - 16, y: joints.ankle.y - 12, width: 24, height: 10, rx: 4, fill: '#FF6A1A', 'fill-opacity': 0.8, stroke: '#FED7AA', 'stroke-width': 1.5 }));
+    // Fixed ankle pad (ankles anchored at x=82 by the kneeling anchor)
+    layer.appendChild(el('rect', { x: 64, y: 294, width: 34, height: 12, rx: 4, fill: '#FF6A1A', 'fill-opacity': 0.8, stroke: '#FED7AA', 'stroke-width': 1.5 }));
+    layer.appendChild(el('line', { x1: 70, y1: 306, x2: 70, y2: gY, stroke: benchStroke, 'stroke-width': 4 }));
   } else if (prop === 'back_ext_bench') {
     // 45-degree Roman chair: base rail, angled 45° frame, ankle roller, anterior thigh/hip pad
     const footX = joints.ankle.x;
@@ -578,20 +611,26 @@ function renderProps(layer, prop, joints, exercise = null, customPulleyY = null,
     layer.appendChild(el('rect', { x: padX - 14, y: padY - 4, width: 28, height: 12, rx: 5, fill: benchColor, stroke: '#64748B', 'stroke-width': 1.5 }));
     layer.appendChild(el('circle', { cx: joints.ankle.x - 6, cy: joints.ankle.y - 6, r: 6.5, fill: '#FF6A1A', 'fill-opacity': 0.85, stroke: '#FED7AA', 'stroke-width': 1.5 }));
   } else if (prop === 'pullup_bar') {
-    layer.appendChild(el('line', { x1: 90, y1: joints.wrist.y - 2, x2: 270, y2: joints.wrist.y - 2, stroke: metal, 'stroke-width': 5, 'stroke-linecap': 'round' }));
-    layer.appendChild(el('line', { x1: 102, y1: 10, x2: 102, y2: joints.wrist.y - 2, stroke: benchStroke, 'stroke-width': 4 }));
-    layer.appendChild(el('line', { x1: 258, y1: 10, x2: 258, y2: joints.wrist.y - 2, stroke: benchStroke, 'stroke-width': 4 }));
+    layer.appendChild(el('line', { x1: 90, y1: 16, x2: 270, y2: 16, stroke: metal, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+    layer.appendChild(el('line', { x1: 102, y1: 4, x2: 102, y2: 16, stroke: benchStroke, 'stroke-width': 4 }));
+    layer.appendChild(el('line', { x1: 258, y1: 4, x2: 258, y2: 16, stroke: benchStroke, 'stroke-width': 4 }));
   } else if (prop === 'calf_step') {
     layer.appendChild(el('rect', { x: joints.toe.x - 16, y: 290, width: 36, height: gY - 290, rx: 3, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
   } else if (prop === 'bss_bench_db' && joints.rearLeg) {
-    const rx = joints.rearLeg.toe.x - 18;
-    const ry = Math.max(joints.rearLeg.ankle.y, joints.rearLeg.toe.y) + 4;
-    layer.appendChild(el('rect', { x: rx, y: ry, width: 42, height: 12, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
-    layer.appendChild(el('line', { x1: rx + 21, y1: ry + 12, x2: rx + 21, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
+    // Bench bolted down under the rear foot (rear toe stays on its top edge)
+    layer.appendChild(el('rect', { x: 100, y: 274, width: 58, height: 12, rx: 4, fill: benchColor, stroke: benchStroke, 'stroke-width': 1.5 }));
+    layer.appendChild(el('line', { x1: 112, y1: 286, x2: 112, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
+    layer.appendChild(el('line', { x1: 146, y1: 286, x2: 146, y2: gY, stroke: benchStroke, 'stroke-width': 5 }));
   }
 
   // Hand-held weight icons (barbell plate sits in the palm/wrist; dumbbell at grip)
-  if (prop === 'flat_bench_bar' || prop === 'standing_barbell' || prop === 'hinge_barbell' || prop === 'rdl_barbell') {
+  if (prop === 'deadlift_barbell') {
+    // Full-size plate: centre at the grip, touching the floor at the bottom
+    const grip = joints.hand;
+    layer.appendChild(el('circle', { cx: grip.x, cy: grip.y, r: 34, fill: 'rgba(148,163,184,0.16)', stroke: metal, 'stroke-width': 3 }));
+    layer.appendChild(el('circle', { cx: grip.x, cy: grip.y, r: 20, fill: 'none', stroke: metal, 'stroke-width': 1.5, opacity: 0.6 }));
+    layer.appendChild(el('circle', { cx: grip.x, cy: grip.y, r: 4.5, fill: '#E2E8F0' }));
+  } else if (prop === 'flat_bench_bar' || prop === 'standing_barbell' || prop === 'hinge_barbell' || prop === 'rdl_barbell') {
     const grip = lerpPt(joints.wrist, joints.hand, 0.25);
     layer.appendChild(el('circle', { cx: grip.x, cy: grip.y, r: 15, fill: 'rgba(148,163,184,0.16)', stroke: metal, 'stroke-width': 2.5 }));
     layer.appendChild(el('circle', { cx: grip.x, cy: grip.y, r: 4, fill: '#E2E8F0' }));
@@ -625,6 +664,10 @@ function renderForceVector(layer, exercise, joints) {
     origin = joints.knee;
   } else if (exercise.prop === 'pullup_bar') {
     origin = joints.ankle;
+  } else if (exercise.prop === 'leg_press_sled') {
+    origin = joints.toe;
+  } else if (exercise.prop === 'deadlift_barbell') {
+    origin = joints.hand;
   }
 
   let rad = (exercise.forceAngleDeg ?? 90) * DEG;
