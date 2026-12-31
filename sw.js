@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ookm-muscle-sim-v31';
+const CACHE_NAME = 'ookm-muscle-sim-v32';
 
 const APP_SHELL = [
   './',
@@ -18,6 +18,16 @@ const APP_SHELL = [
   './assets/icon.svg',
   './assets/icon-192.png',
   './assets/icon-512.png',
+  './mechanics/face-pull.html',
+  './mechanics/index.html',
+  './mechanics/lower-all.html',
+  './mechanics/lower.html',
+  './mechanics/muscle-demand.js',
+  './mechanics/press-all.html',
+  './mechanics/pull-all.html',
+  './mechanics/rdl-hip.html',
+  './mechanics/release-nav.js',
+  './mechanics/routes.json',
 ];
 
 self.addEventListener('install', (event) => {
@@ -29,7 +39,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith('ookm-muscle-sim-') && key !== CACHE_NAME).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   );
 });
